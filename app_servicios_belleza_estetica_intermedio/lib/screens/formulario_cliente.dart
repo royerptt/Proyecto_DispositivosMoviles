@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../models/cliente.dart';
 
 class FormularioCliente extends StatefulWidget {
   final List<Cliente> clientes;
 
-  const FormularioCliente({
-    super.key,
-    required this.clientes,
-  });
+  const FormularioCliente({super.key, required this.clientes});
 
   @override
   State<FormularioCliente> createState() => _FormularioClienteState();
@@ -19,7 +17,8 @@ class _FormularioClienteState extends State<FormularioCliente> {
 
   final TextEditingController nombreController = TextEditingController();
   final TextEditingController telefonoController = TextEditingController();
-  final TextEditingController ultimoServicioController = TextEditingController();
+  final TextEditingController ultimoServicioController =
+      TextEditingController();
 
   String categoria = 'Regular';
   String estado = 'Activo';
@@ -33,7 +32,7 @@ class _FormularioClienteState extends State<FormularioCliente> {
     super.dispose();
   }
 
-  Widget _opcionGenero(String valor, String emoji) {
+  Widget _opcionGenero(String valor, String imagen) {
     final seleccionado = genero == valor;
     return Expanded(
       child: GestureDetector(
@@ -41,7 +40,9 @@ class _FormularioClienteState extends State<FormularioCliente> {
         child: Container(
           padding: EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: seleccionado ? colorVino.withValues(alpha: 0.12) : Colors.white,
+            color: seleccionado
+                ? colorVino.withValues(alpha: 0.12)
+                : Colors.white,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: seleccionado ? colorVino : Colors.black26,
@@ -51,7 +52,7 @@ class _FormularioClienteState extends State<FormularioCliente> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(emoji, style: TextStyle(fontSize: 22)),
+              Image.asset(imagen, width: 32, height: 32, fit: BoxFit.cover),
               SizedBox(width: 8),
               Text(
                 valor,
@@ -106,9 +107,9 @@ class _FormularioClienteState extends State<FormularioCliente> {
             SizedBox(height: 8),
             Row(
               children: [
-                _opcionGenero('Mujer', '👩'),
+                _opcionGenero('Mujer', 'assets/images/icon_mujer.jpg'),
                 SizedBox(width: 12),
-                _opcionGenero('Hombre', '👨'),
+                _opcionGenero('Hombre', 'assets/images/icon_hombre.jpg'),
               ],
             ),
             SizedBox(height: 16),
@@ -119,14 +120,9 @@ class _FormularioClienteState extends State<FormularioCliente> {
             SizedBox(height: 8),
             DropdownButtonFormField<String>(
               initialValue: categoria,
-              decoration: InputDecoration(
-                border: OutlineInputBorder(),
-              ),
+              decoration: InputDecoration(border: OutlineInputBorder()),
               items: ['Regular', 'Frecuente', 'Nuevo'].map((valor) {
-                return DropdownMenuItem(
-                  value: valor,
-                  child: Text(valor),
-                );
+                return DropdownMenuItem(value: valor, child: Text(valor));
               }).toList(),
               onChanged: (valor) {
                 setState(() {
@@ -142,14 +138,9 @@ class _FormularioClienteState extends State<FormularioCliente> {
             SizedBox(height: 8),
             DropdownButtonFormField<String>(
               initialValue: estado,
-              decoration: InputDecoration(
-                border: OutlineInputBorder(),
-              ),
+              decoration: InputDecoration(border: OutlineInputBorder()),
               items: ['Activo', 'En cita', 'Inactivo'].map((valor) {
-                return DropdownMenuItem(
-                  value: valor,
-                  child: Text(valor),
-                );
+                return DropdownMenuItem(value: valor, child: Text(valor));
               }).toList(),
               onChanged: (valor) {
                 setState(() {
@@ -197,11 +188,8 @@ class _FormularioClienteState extends State<FormularioCliente> {
     final ultimo = ultimoServicioController.text.trim();
 
     if (nombre.isEmpty || telefono.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Complete nombre y teléfono'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Complete nombre y teléfono')));
       return;
     }
 
@@ -222,10 +210,8 @@ class _FormularioClienteState extends State<FormularioCliente> {
     telefonoController.clear();
     ultimoServicioController.clear();
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Cliente registrado correctamente'),
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Cliente registrado correctamente')));
   }
 }
