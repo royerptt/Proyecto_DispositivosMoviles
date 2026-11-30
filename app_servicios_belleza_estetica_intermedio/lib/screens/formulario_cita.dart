@@ -17,8 +17,12 @@ class FormularioCita extends StatefulWidget {
 }
 
 class _FormularioCitaState extends State<FormularioCita> {
+  static const Color colorVino = Color(0xFF7B2D3B);
+  static const Color colorFondoApp = Color(0xFFFAF6F2);
+
   String? clienteSeleccionado;
   String servicioSeleccionado = 'Corte de cabello';
+  String estadoSeleccionado = 'Pendiente';
 
   DateTime? fechaSeleccionada;
   TimeOfDay? horaSeleccionada;
@@ -35,12 +39,13 @@ class _FormularioCitaState extends State<FormularioCita> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: colorFondoApp,
       appBar: AppBar(
         title: Text('Agendar cita'),
-        backgroundColor: Colors.pink,
+        backgroundColor: colorVino,
         foregroundColor: Colors.white,
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
           children: [
@@ -49,6 +54,8 @@ class _FormularioCitaState extends State<FormularioCita> {
             DropdownButtonFormField<String>(
               initialValue: clienteSeleccionado,
               decoration: InputDecoration(
+                filled: true,
+                fillColor: Colors.white,
                 border: OutlineInputBorder(),
               ),
               items: widget.clientes.map((cliente) {
@@ -69,6 +76,8 @@ class _FormularioCitaState extends State<FormularioCita> {
             DropdownButtonFormField<String>(
               initialValue: servicioSeleccionado,
               decoration: InputDecoration(
+                filled: true,
+                fillColor: Colors.white,
                 border: OutlineInputBorder(),
               ),
               items: [
@@ -91,9 +100,36 @@ class _FormularioCitaState extends State<FormularioCita> {
               },
             ),
             SizedBox(height: 20),
+            Text('Estado de la cita'),
+            SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              initialValue: estadoSeleccionado,
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(),
+              ),
+              items: ['Pendiente', 'Atendido', 'Cancelado'].map((estado) {
+                return DropdownMenuItem(
+                  value: estado,
+                  child: Text(estado),
+                );
+              }).toList(),
+              onChanged: (valor) {
+                setState(() {
+                  estadoSeleccionado = valor ?? 'Pendiente';
+                });
+              },
+            ),
+            SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
+              height: 46,
               child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colorVino,
+                  foregroundColor: Colors.white,
+                ),
                 onPressed: seleccionarFecha,
                 child: Text(
                   fechaSeleccionada == null
@@ -107,7 +143,12 @@ class _FormularioCitaState extends State<FormularioCita> {
             SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
+              height: 46,
               child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colorVino,
+                  foregroundColor: Colors.white,
+                ),
                 onPressed: seleccionarHora,
                 child: Text(
                   horaSeleccionada == null
@@ -119,9 +160,17 @@ class _FormularioCitaState extends State<FormularioCita> {
             SizedBox(height: 25),
             SizedBox(
               width: double.infinity,
+              height: 50,
               child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colorVino,
+                  foregroundColor: Colors.white,
+                ),
                 onPressed: guardarCita,
-                child: Text('Guardar cita'),
+                child: Text(
+                  'Guardar cita',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                ),
               ),
             ),
           ],
@@ -178,6 +227,7 @@ class _FormularioCitaState extends State<FormularioCita> {
           '${fechaSeleccionada!.month}/'
           '${fechaSeleccionada!.year}',
       hora: horaSeleccionada!.format(context),
+      estado: estadoSeleccionado,
     );
 
     setState(() {
