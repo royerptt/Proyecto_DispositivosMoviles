@@ -106,7 +106,7 @@ class _ListaServiciosState extends State<ListaServicios> {
                             Icon(
                               _iconoPorServicio(servicio.nombre),
                               size: 36,
-                              color: colorVino,
+                              color: const Color.fromARGB(255, 2, 115, 134),
                             ),
                             SizedBox(width: 14),
                             Expanded(
@@ -140,7 +140,7 @@ class _ListaServiciosState extends State<ListaServicios> {
                               style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.black,
+                                color: const Color.fromARGB(255, 9, 4, 83),
                               ),
                             ),
                           ],
@@ -156,7 +156,7 @@ class _ListaServiciosState extends State<ListaServicios> {
               height: 50,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: colorVino,
+                  backgroundColor: const Color.fromARGB(255, 109, 32, 83),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -175,7 +175,7 @@ class _ListaServiciosState extends State<ListaServicios> {
                   setState(() {});
                 },
                 child: Text(
-                  '+ Registrar Servicio',
+                  '+  Registrar Servicio',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
               ),
