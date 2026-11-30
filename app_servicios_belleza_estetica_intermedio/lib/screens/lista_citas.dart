@@ -156,7 +156,7 @@ class _ListaCitasState extends State<ListaCitas> {
                               Icon(
                                 Icons.calendar_month,
                                 size: 34,
-                                color: const Color.fromARGB(255, 74, 3, 95),
+                                color: colorVino,
                               ),
                               SizedBox(width: 12),
                               Expanded(

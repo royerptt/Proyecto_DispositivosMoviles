@@ -155,7 +155,7 @@ class _InicioState extends State<Inicio> {
         if (_audioIniciado) {
           await _reproductor.resume();
         } else {
-          await _reproductor.play(AssetSource('sounds/fondo.mp3'));
+          await _reproductor.play(AssetSource('sounds/fondo.mpeg'));
           _audioIniciado = true;
         }
       } else {
@@ -221,7 +221,7 @@ class _InicioState extends State<Inicio> {
               fontSize: 15,
               fontWeight: FontWeight.w700,
               fontStyle: FontStyle.italic,
-              color: const Color.fromARGB(221, 3, 1, 27),
+              color: Colors.black87,
             ),
           ),
         ],
@@ -301,16 +301,18 @@ class _InicioState extends State<Inicio> {
               child: Column(
                 children: [
                   Text(
-                    'Beauty & Barber - Centro de Belleza',
+                    'ABC Beauty & Barber',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.w800,
-                      fontStyle: FontStyle.italic,color: const Color.fromARGB(255, 255, 222, 130),
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      fontStyle: FontStyle.italic,
+                      color: Colors.white,
                     ),
                   ),
                   SizedBox(height: 6),
                   Text(
-                    'Módulo Intermedio - ABC',
+                    'Módulo Básico • Centro de Belleza',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,
@@ -329,12 +331,12 @@ class _InicioState extends State<Inicio> {
                 width: 64,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: const Color.fromARGB(255, 211, 191, 191).withValues(alpha: 0.16),
+                  color: Colors.white.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   sonidoActivo ? Icons.volume_up : Icons.volume_off,
-                  color: sonidoActivo ? const Color.fromARGB(255, 240, 148, 29) : Colors.white70,
+                  color: sonidoActivo ? Colors.lightBlueAccent : Colors.white70,
                   size: 30,
                 ),
               ),
@@ -356,7 +358,7 @@ class _InicioState extends State<Inicio> {
                         ahora.hour >= 19 || ahora.hour < 6
                             ? Icons.nightlight_round
                             : Icons.wb_sunny,
-                        color: Color.fromARGB(221, 255, 219, 13),
+                        color: Colors.amber.shade600,
                         size: 26,
                       ),
                       SizedBox(width: 8),
@@ -366,7 +368,7 @@ class _InicioState extends State<Inicio> {
                           fontSize: 24,
                           fontWeight: FontWeight.w900,
                           fontStyle: FontStyle.italic,
-                          color: Colors.amber.shade600,
+                          color: Colors.black87,
                         ),
                       ),
                     ],
@@ -388,19 +390,19 @@ class _InicioState extends State<Inicio> {
               children: [
                 Expanded(
                   child: _tarjetaMetrica(
-                    colorFondo: Color.fromARGB(255, 224, 207, 252),
-                    icono: Icon(Icons.group, size: 30, color: Color.fromARGB(255, 0, 105, 105)),
+                    colorFondo: Color(0xFFFDE8EC),
+                    icono: Icon(Icons.group, size: 30, color: Colors.black87),
                     valor: '${clientes.length}',
                     etiqueta: 'Clientes registrados',
                   ),
                 ),
                 Expanded(
                   child: _tarjetaMetrica(
-                    colorFondo: Color.fromARGB(255, 255, 222, 130),
+                    colorFondo: Color(0xFFFFF5CC),
                     icono: Icon(
                       Icons.content_cut,
                       size: 30,
-                      color: Color.fromARGB(255, 25, 42, 86),
+                      color: Color(0xFF7B2D3B),
                     ),
                     valor: '${servicios.length}',
                     etiqueta: 'Servicios básicos',
@@ -412,11 +414,11 @@ class _InicioState extends State<Inicio> {
               children: [
                 Expanded(
                   child: _tarjetaMetrica(
-                    colorFondo: Color.fromARGB(255, 215, 243, 240),
+                    colorFondo: Color(0xFFE5F4E8),
                     icono: Icon(
                       Icons.calendar_today,
                       size: 30,
-                      color: Color.fromARGB(255, 150, 20, 80),
+                      color: Colors.red.shade700,
                     ),
                     valor: '${citas.length}',
                     etiqueta: 'Citas registradas',
@@ -424,11 +426,11 @@ class _InicioState extends State<Inicio> {
                 ),
                 Expanded(
                   child: _tarjetaMetrica(
-                    colorFondo: Color.fromARGB(255, 255, 224, 178),
+                    colorFondo: Color(0xFFECE7F8),
                     icono: Icon(
                       Icons.check,
                       size: 32,
-                      color: Color.fromARGB(255, 74, 20, 140),
+                      color: Colors.black87,
                     ),
                     valor: '$serviciosAtendidos',
                     etiqueta: 'Servicios atendidos',

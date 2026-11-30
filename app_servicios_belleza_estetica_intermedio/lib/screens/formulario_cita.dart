@@ -122,48 +122,40 @@ class _FormularioCitaState extends State<FormularioCita> {
               },
             ),
             SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 46,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFA64D66),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                      ),
-                      onPressed: seleccionarFecha,
-                      child: Text(
-                        fechaSeleccionada == null
-                            ? 'Seleccionar fecha'
-                            : '${fechaSeleccionada!.day}/${fechaSeleccionada!.month}/${fechaSeleccionada!.year}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colorVino,
+                  foregroundColor: Colors.white,
                 ),
-                const SizedBox(width: 12), // Espacio horizontal entre ambos botones
-                Expanded(
-                  child: SizedBox(
-                    height: 46,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFA64D66),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                      ),
-                      onPressed: seleccionarHora,
-                      child: Text(
-                        horaSeleccionada == null
-                            ? 'Seleccionar hora'
-                            : horaSeleccionada!.format(context),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
+                onPressed: seleccionarFecha,
+                child: Text(
+                  fechaSeleccionada == null
+                      ? 'Seleccionar fecha'
+                      : 'Fecha: ${fechaSeleccionada!.day}/'
+                          '${fechaSeleccionada!.month}/'
+                          '${fechaSeleccionada!.year}',
                 ),
-              ],
+              ),
+            ),
+            SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colorVino,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: seleccionarHora,
+                child: Text(
+                  horaSeleccionada == null
+                      ? 'Seleccionar hora'
+                      : 'Hora: ${horaSeleccionada!.format(context)}',
+                ),
+              ),
             ),
             SizedBox(height: 25),
             SizedBox(
@@ -171,8 +163,8 @@ class _FormularioCitaState extends State<FormularioCita> {
               height: 50,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Color(0xFF521828),
-                  foregroundColor: const Color(0xFFFFFFFF),
+                  backgroundColor: colorVino,
+                  foregroundColor: Colors.white,
                 ),
                 onPressed: guardarCita,
                 child: Text(

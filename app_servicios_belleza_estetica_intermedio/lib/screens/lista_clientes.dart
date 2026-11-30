@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-
 import '../models/cliente.dart';
 import '../models/cita.dart';
-import 'detalle_cliente.dart';
 import 'formulario_cliente.dart';
 
 class ListaClientes extends StatefulWidget {
@@ -34,27 +32,16 @@ class _ListaClientesState extends State<ListaClientes> {
       case 'activo':
         return Colors.green;
       case 'en cita':
-        return Colors.amber.shade800;
+        return Colors.amber;
       case 'inactivo':
-        return Colors.grey.shade600;
+        return Colors.grey.shade400;
       default:
         return Colors.green;
     }
   }
 
-  String _imagenGenero(String genero) {
-    return genero.toLowerCase() == 'hombre'
-        ? 'assets/images/icon_hombre.jpg'
-        : 'assets/images/icon_mujer.jpg';
-  }
-
-  void _mostrarDetalle(Cliente cliente) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => DetalleCliente(cliente: cliente),
-      ),
-    );
+  String _emojiGenero(String genero) {
+    return genero.toLowerCase() == 'hombre' ? '👨' : '👩';
   }
 
   bool _tieneCitasPendientesORegistradas(Cliente cliente) {
@@ -108,7 +95,10 @@ class _ListaClientesState extends State<ListaClientes> {
               });
               Navigator.pop(context);
             },
-            child: Text('Eliminar', style: TextStyle(color: Colors.red)),
+            child: Text(
+              'Eliminar',
+              style: TextStyle(color: Colors.red),
+            ),
           ),
         ],
       ),
@@ -162,7 +152,6 @@ class _ListaClientesState extends State<ListaClientes> {
           ],
         ),
       ),
-
       body: Column(
         children: [
           Padding(
@@ -182,21 +171,14 @@ class _ListaClientesState extends State<ListaClientes> {
                   color: Colors.black87,
                 ),
                 enabledBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(
-                    color: Colors.brown.shade300,
-                    width: 1.5,
-                  ),
+                  borderSide: BorderSide(color: Colors.brown.shade300, width: 1.5),
                 ),
                 focusedBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(
-                    color: Color(0xFF7B2D3B),
-                    width: 2,
-                  ),
+                  borderSide: BorderSide(color: Color(0xFF7B2D3B), width: 2),
                 ),
               ),
             ),
           ),
-
           Expanded(
             child: Container(
               color: Colors.white,
@@ -206,10 +188,7 @@ class _ListaClientesState extends State<ListaClientes> {
                         widget.clientes.isEmpty
                             ? 'No hay clientes registrados'
                             : 'No se encontraron coincidencias',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.black54,
-                        ),
+                        style: TextStyle(fontSize: 16, color: Colors.black54),
                       ),
                     )
                   : ListView.builder(
@@ -217,176 +196,109 @@ class _ListaClientesState extends State<ListaClientes> {
                       itemCount: clientesFiltrados.length,
                       itemBuilder: (context, index) {
                         final cliente = clientesFiltrados[index];
-                        final colorEstado = _colorEstado(cliente.estado);
 
-                        return Column(
-                          children: [
-                            Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 12,
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  CircleAvatar(
-                                    radius: 30,
-                                    child: ClipOval(
-                                      child: Image.asset(
-                                        _imagenGenero(cliente.genero),
-                                        width: 60,
-                                        height: 60,
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                  ),
-
-                                  SizedBox(width: 12),
-
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
                                       children: [
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                cliente.nombre,
-                                                style: TextStyle(
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: Colors.black87,
-                                                ),
-                                                overflow:
-                                                    TextOverflow.ellipsis,
-                                              ),
-                                            ),
-
-                                            IconButton(
-                                              tooltip: 'Eliminar cliente',
-                                              constraints: BoxConstraints(
-                                                minWidth: 36,
-                                                minHeight: 36,
-                                              ),
-                                              padding: EdgeInsets.zero,
-                                              icon: Icon(
-                                                Icons.delete,
-                                                color: Colors.red.shade700,
-                                                size: 20,
-                                              ),
-                                              onPressed: () =>
-                                                  _intentarEliminarCliente(
-                                                    cliente,
-                                                  ),
-                                            ),
-                                          ],
-                                        ),
-
                                         Text(
-                                          'Estado: ${cliente.estado}',
-                                          style: TextStyle(
-                                            color: colorEstado,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.bold,
+                                          _emojiGenero(cliente.genero),
+                                          style: TextStyle(fontSize: 22),
+                                        ),
+                                        SizedBox(width: 8),
+                                        Container(
+                                          width: 18,
+                                          height: 18,
+                                          decoration: BoxDecoration(
+                                            color: _colorEstado(cliente.estado),
+                                            shape: BoxShape.circle,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black12,
+                                                blurRadius: 2,
+                                                offset: Offset(0, 1),
+                                              ),
+                                            ],
                                           ),
                                         ),
-
-                                        SizedBox(height: 8),
-
-                                        Row(
-                                          children: [
-                                            Icon(
-                                              Icons.phone,
-                                              size: 18,
-                                              color: Colors.grey.shade700,
-                                            ),
-                                            SizedBox(width: 6),
-                                            Expanded(
-                                              child: Text(
-                                                cliente.telefono,
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  color: Colors.black87,
-                                                ),
-                                                overflow:
-                                                    TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-
-                                        SizedBox(height: 4),
-
-                                        Row(
-                                          children: [
-                                            Icon(
-                                              Icons.info_outline,
-                                              size: 18,
-                                              color: Color(0xFF7B2D3B),
-                                            ),
-                                            SizedBox(width: 6),
-                                            Expanded(
-                                              child: Text(
-                                                'Servicio: ${cliente.ultimoServicio}',
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  color: Colors.black87,
-                                                ),
-                                                overflow:
-                                                    TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-
-                                        SizedBox(height: 8),
-
-                                        Align(
-                                          alignment: Alignment.centerRight,
-                                          child: OutlinedButton.icon(
-                                            onPressed: () =>
-                                                _mostrarDetalle(cliente),
-                                            icon: Icon(
-                                              Icons.visibility_outlined,
-                                              size: 18,
-                                            ),
-                                            label: Text('Detalle'),
-                                            style: OutlinedButton.styleFrom(
-                                              foregroundColor:
-                                                  Color(0xFF7B2D3B),
-                                              side: BorderSide(
-                                                color: Color(0xFF7B2D3B),
-                                              ),
-                                              padding: EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 6,
-                                              ),
-                                              visualDensity:
-                                                  VisualDensity.compact,
+                                        SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            '${cliente.nombre} • ${cliente.estado}',
+                                            style: TextStyle(
+                                              fontSize: 17,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.black87,
                                             ),
                                           ),
                                         ),
                                       ],
                                     ),
-                                  ),
-                                ],
+                                    SizedBox(height: 4),
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.phone,
+                                          size: 20,
+                                          color: Colors.grey.shade700,
+                                        ),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          cliente.telefono,
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.black87,
+                                          ),
+                                        ),
+                                        SizedBox(width: 14),
+                                        Icon(
+                                          Icons.content_cut,
+                                          size: 20,
+                                          color: Color(0xFF7B2D3B),
+                                        ),
+                                        SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            'Último: ${cliente.ultimoServicio}',
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.black87,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-
-                            Divider(
-                              height: 1,
-                              thickness: 1,
-                              indent: 16,
-                              endIndent: 16,
-                            ),
-                          ],
+                              IconButton(
+                                icon: Icon(
+                                  Icons.delete,
+                                  color: Colors.red.shade700,
+                                ),
+                                onPressed: () =>
+                                    _intentarEliminarCliente(cliente),
+                              ),
+                            ],
+                          ),
                         );
                       },
                     ),
             ),
           ),
-
           Padding(
             padding: const EdgeInsets.all(14.0),
             child: SizedBox(
@@ -404,8 +316,9 @@ class _ListaClientesState extends State<ListaClientes> {
                   await Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) =>
-                          FormularioCliente(clientes: widget.clientes),
+                      builder: (context) => FormularioCliente(
+                        clientes: widget.clientes,
+                      ),
                     ),
                   );
 
@@ -413,10 +326,7 @@ class _ListaClientesState extends State<ListaClientes> {
                 },
                 child: Text(
                   '+ Registrar cliente',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
               ),
             ),
