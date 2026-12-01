@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
+
 import '../models/cliente.dart';
 import '../models/cita.dart';
 import '../models/servicio.dart';
+import '../models/models.dart' show EstadoCita, bs;
+import '../data/repositorio.dart';
+import '../theme/paleta.dart';
+import 'agenda.dart';
 import 'lista_clientes.dart';
-import 'lista_citas.dart';
 import 'lista_servicios.dart';
+import 'reportes.dart';
 
 class Inicio extends StatefulWidget {
   const Inicio({super.key});
@@ -137,7 +142,7 @@ class _InicioState extends State<Inicio> {
       await _reproductor.setReleaseMode(ReleaseMode.loop);
       await _reproductor.setVolume(0.5);
       if (sonidoActivo) {
-        await _reproductor.play(AssetSource('sounds/fondo.mpeg'));
+        await _reproductor.play(AssetSource('sounds/fondo.mp3'));
         _audioIniciado = true;
       }
     } catch (e) {
@@ -173,10 +178,10 @@ class _InicioState extends State<Inicio> {
   }
 
   String _horaFormateada(DateTime ahora) {
-  final hora = ahora.hour.toString().padLeft(2, '0');
-  final minuto = ahora.minute.toString().padLeft(2, '0');
-  return '$hora:$minuto';
-}
+    final hora = ahora.hour.toString().padLeft(2, '0');
+    final minuto = ahora.minute.toString().padLeft(2, '0');
+    return '$hora:$minuto';
+  }
 
   String _saludoActual(int hora) {
     if (hora < 12) return '¡Buenos días!';
@@ -189,6 +194,17 @@ class _InicioState extends State<Inicio> {
     final mes = ahora.month.toString().padLeft(2, '0');
     final anio = ahora.year.toString();
     return '$dia/$mes/$anio';
+  }
+
+  String _textoEstado(EstadoCita estado) => switch (estado) {
+    EstadoCita.pendiente => 'Pendiente',
+    EstadoCita.atendida => 'Atendida',
+    EstadoCita.cancelada => 'Cancelada',
+  };
+
+  Future<void> _abrirPantalla(Widget pantalla) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => pantalla));
+    if (mounted) setState(() {});
   }
 
   Widget _tarjetaMetrica({
@@ -250,10 +266,7 @@ class _InicioState extends State<Inicio> {
         icon: Icon(icono, size: 22),
         label: Text(
           texto,
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
         ),
       ),
     );
@@ -262,13 +275,11 @@ class _InicioState extends State<Inicio> {
   @override
   Widget build(BuildContext context) {
     final ahora = DateTime.now();
-    final serviciosAtendidos =
-        citas.where((c) => c.estado == 'Atendido').length;
 
     return Scaffold(
-      backgroundColor: Color(0xFFFAF6F2),
+      backgroundColor: Paleta.fondo,
       appBar: AppBar(
-        backgroundColor: Color(0xFF7B2D3B),
+        backgroundColor: Paleta.vino,
         foregroundColor: Colors.white,
         automaticallyImplyLeading: false,
         toolbarHeight: 124,
@@ -304,8 +315,10 @@ class _InicioState extends State<Inicio> {
                     'Beauty & Barber - Centro de Belleza',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.w800,
-                      fontStyle: FontStyle.italic,color: const Color.fromARGB(255, 255, 222, 130),
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      fontStyle: FontStyle.italic,
+                      color: const Color.fromARGB(255, 255, 222, 130),
                     ),
                   ),
                   SizedBox(height: 6),
@@ -329,12 +342,19 @@ class _InicioState extends State<Inicio> {
                 width: 64,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: const Color.fromARGB(255, 211, 191, 191).withValues(alpha: 0.16),
+                  color: const Color.fromARGB(
+                    255,
+                    211,
+                    191,
+                    191,
+                  ).withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   sonidoActivo ? Icons.volume_up : Icons.volume_off,
-                  color: sonidoActivo ? const Color.fromARGB(255, 240, 148, 29) : Colors.white70,
+                  color: sonidoActivo
+                      ? const Color.fromARGB(255, 240, 148, 29)
+                      : Colors.white70,
                   size: 30,
                 ),
               ),
@@ -342,158 +362,304 @@ class _InicioState extends State<Inicio> {
           ],
         ),
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+      body: ListenableBuilder(
+        listenable: repo,
+        builder: (context, _) {
+          final citasHoy = repo.citasDelDia(ahora);
+          final pendientesHoy = citasHoy
+              .where((c) => c.estado == EstadoCita.pendiente)
+              .length;
+          final atendidasHoy = citasHoy
+              .where((c) => c.estado == EstadoCita.atendida)
+              .length;
+          final reporteSemana = repo.reporte(7);
+          return SingleChildScrollView(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 12,
+                    horizontal: 16,
+                  ),
+                  child: Column(
                     children: [
-                      Icon(
-                        ahora.hour >= 19 || ahora.hour < 6
-                            ? Icons.nightlight_round
-                            : Icons.wb_sunny,
-                        color: Color.fromARGB(221, 255, 219, 13),
-                        size: 26,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            ahora.hour >= 19 || ahora.hour < 6
+                                ? Icons.nightlight_round
+                                : Icons.wb_sunny,
+                            color: Color.fromARGB(221, 255, 219, 13),
+                            size: 26,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            _saludoActual(ahora.hour),
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w900,
+                              fontStyle: FontStyle.italic,
+                              color: Colors.amber.shade600,
+                            ),
+                          ),
+                        ],
                       ),
-                      SizedBox(width: 8),
+                      SizedBox(height: 4),
                       Text(
-                        _saludoActual(ahora.hour),
+                        'Hoy es ${_fechaFormateada(ahora)} a las ${_horaFormateada(ahora)}',
                         style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
                           fontStyle: FontStyle.italic,
-                          color: Colors.amber.shade600,
+                          color: Colors.black87,
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Hoy es ${_fechaFormateada(ahora)} a las ${_horaFormateada(ahora)}',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      fontStyle: FontStyle.italic,
-                      color: Colors.black87,
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _tarjetaMetrica(
+                        colorFondo: Paleta.menta,
+                        icono: Icon(
+                          Icons.group,
+                          size: 30,
+                          color: Color.fromARGB(255, 0, 105, 105),
+                        ),
+                        valor: '${clientes.length}',
+                        etiqueta: 'Clientes registrados',
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: _tarjetaMetrica(
-                    colorFondo: Color.fromARGB(255, 224, 207, 252),
-                    icono: Icon(Icons.group, size: 30, color: Color.fromARGB(255, 0, 105, 105)),
-                    valor: '${clientes.length}',
-                    etiqueta: 'Clientes registrados',
+                    Expanded(
+                      child: _tarjetaMetrica(
+                        colorFondo: Paleta.amarillo,
+                        icono: Icon(
+                          Icons.content_cut,
+                          size: 30,
+                          color: Color.fromARGB(255, 25, 42, 86),
+                        ),
+                        valor: '${servicios.length}',
+                        etiqueta: 'Servicios básicos',
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _tarjetaMetrica(
+                        colorFondo: Color.fromARGB(255, 215, 243, 240),
+                        icono: Icon(
+                          Icons.calendar_today,
+                          size: 30,
+                          color: Color.fromARGB(255, 150, 20, 80),
+                        ),
+                        valor: '${citasHoy.length}',
+                        etiqueta: 'Citas de hoy',
+                      ),
+                    ),
+                    Expanded(
+                      child: _tarjetaMetrica(
+                        colorFondo: Paleta.rosa,
+                        icono: Icon(
+                          Icons.check,
+                          size: 32,
+                          color: Color.fromARGB(255, 74, 20, 140),
+                        ),
+                        valor: '$atendidasHoy',
+                        etiqueta: 'Citas atendidas hoy',
+                      ),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: Paleta.borde),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.calendar_month,
+                                  color: Paleta.vino,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Agenda de hoy · $pendientesHoy pendientes',
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.bold,
+                                      color: Paleta.vino,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (citasHoy.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 14),
+                                child: Text(
+                                  'No hay citas programadas para hoy.',
+                                ),
+                              )
+                            else
+                              ...citasHoy.take(3).map((cita) {
+                                final cliente = repo.clienteDe(cita.clienteId);
+                                final servicio = repo.servicioDe(
+                                  cita.servicioId,
+                                );
+                                final colorEstado = Paleta.colorEstado(
+                                  cita.estado,
+                                );
+                                return ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  dense: true,
+                                  leading: Text(
+                                    '${cita.fecha.hour.toString().padLeft(2, '0')}:'
+                                    '${cita.fecha.minute.toString().padLeft(2, '0')}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Paleta.vino,
+                                    ),
+                                  ),
+                                  title: Text(cliente.nombre),
+                                  subtitle: Text(servicio.nombre),
+                                  trailing: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: colorEstado.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      _textoEstado(cita.estado),
+                                      style: TextStyle(
+                                        color: colorEstado,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: () =>
+                                    _abrirPantalla(const AgendaPantalla()),
+                                icon: const Icon(Icons.open_in_new),
+                                label: const Text('Abrir agenda'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Paleta.amarillo,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.bar_chart,
+                              color: Paleta.vino,
+                              size: 30,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Reportes de los últimos 7 días',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Paleta.vino,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${reporteSemana.citasAtendidas} citas atendidas · '
+                                    '${bs(reporteSemana.ingresos)} estimados',
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Abrir reportes',
+                              onPressed: () =>
+                                  _abrirPantalla(const ReportesPantalla()),
+                              icon: const Icon(Icons.arrow_forward),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Expanded(
-                  child: _tarjetaMetrica(
-                    colorFondo: Color.fromARGB(255, 255, 222, 130),
-                    icono: Icon(
-                      Icons.content_cut,
-                      size: 30,
-                      color: Color.fromARGB(255, 25, 42, 86),
-                    ),
-                    valor: '${servicios.length}',
-                    etiqueta: 'Servicios básicos',
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
+                  child: Column(
+                    children: [
+                      _botonMenu(
+                        icono: Icons.group,
+                        texto: 'Ver Lista de Clientes',
+                        onPressed: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ListaClientes(
+                                clientes: clientes,
+                                citas: citas,
+                              ),
+                            ),
+                          );
+                          setState(() {});
+                        },
+                      ),
+                      SizedBox(height: 12),
+                      _botonMenu(
+                        icono: Icons.content_cut,
+                        texto: 'Servicios de Belleza Básicos',
+                        onPressed: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  ListaServicios(servicios: servicios),
+                            ),
+                          );
+                          setState(() {});
+                        },
+                      ),
+                      SizedBox(height: 12),
+                    ],
                   ),
                 ),
               ],
             ),
-            Row(
-              children: [
-                Expanded(
-                  child: _tarjetaMetrica(
-                    colorFondo: Color.fromARGB(255, 215, 243, 240),
-                    icono: Icon(
-                      Icons.calendar_today,
-                      size: 30,
-                      color: Color.fromARGB(255, 150, 20, 80),
-                    ),
-                    valor: '${citas.length}',
-                    etiqueta: 'Citas registradas',
-                  ),
-                ),
-                Expanded(
-                  child: _tarjetaMetrica(
-                    colorFondo: Color.fromARGB(255, 255, 224, 178),
-                    icono: Icon(
-                      Icons.check,
-                      size: 32,
-                      color: Color.fromARGB(255, 74, 20, 140),
-                    ),
-                    valor: '$serviciosAtendidos',
-                    etiqueta: 'Servicios atendidos',
-                  ),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
-              child: Column(
-                children: [
-                  _botonMenu(
-                    icono: Icons.group,
-                    texto: 'Ver Lista de Clientes',
-                    onPressed: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ListaClientes(
-                            clientes: clientes,
-                            citas: citas,
-                          ),
-                        ),
-                      );
-                      setState(() {});
-                    },
-                  ),
-                  SizedBox(height: 12),
-                  _botonMenu(
-                    icono: Icons.content_cut,
-                    texto: 'Servicios de Belleza Básicos',
-                    onPressed: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ListaServicios(
-                            servicios: servicios,
-                          ),
-                        ),
-                      );
-                      setState(() {});
-                    },
-                  ),
-                  SizedBox(height: 12),
-                  _botonMenu(
-                    icono: Icons.calendar_month,
-                    texto: 'Ver Lista de Citas',
-                    onPressed: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ListaCitas(
-                            citas: citas,
-                            clientes: clientes,
-                          ),
-                        ),
-                      );
-                      setState(() {});
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
