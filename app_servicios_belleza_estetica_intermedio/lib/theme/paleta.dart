@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../models/models.dart';
+import '../models/cita.dart';
 
 abstract final class Paleta {
   static const vino = Color(0xFF7B2D3B);

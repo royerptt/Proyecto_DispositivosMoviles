@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../models/cliente.dart';
+import '../data/repositorio.dart';
 
 class FormularioCliente extends StatefulWidget {
-  final List<Cliente> clientes;
-
-  const FormularioCliente({super.key, required this.clientes});
+  const FormularioCliente({super.key});
 
   @override
   State<FormularioCliente> createState() => _FormularioClienteState();
@@ -193,7 +191,7 @@ class _FormularioClienteState extends State<FormularioCliente> {
       return;
     }
 
-    final nuevoCliente = Cliente(
+    repo.agregarCliente(
       nombre: nombre,
       telefono: telefono,
       categoria: categoria,
@@ -201,10 +199,6 @@ class _FormularioClienteState extends State<FormularioCliente> {
       ultimoServicio: ultimo.isEmpty ? 'Sin servicio' : ultimo,
       genero: genero,
     );
-
-    setState(() {
-      widget.clientes.add(nuevoCliente);
-    });
 
     nombreController.clear();
     telefonoController.clear();

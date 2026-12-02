@@ -1,27 +1,104 @@
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show Color;
 
-import '../models/models.dart';
+import '../models/cita.dart';
+import '../models/cliente.dart';
+import '../models/formato.dart';
+import '../models/reporte.dart';
+import '../models/servicio.dart';
 
 /// Instancia única compartida por toda la app (datos en memoria).
 final repo = Repositorio();
 
 class Repositorio extends ChangeNotifier {
   // ====================== DATOS BASE ======================
-  final List<Servicio> servicios = const [
-    Servicio(1, 'Corte de cabello', 'Cabello', 60, 45),
-    Servicio(2, 'Peinado', 'Cabello', 80, 40),
-    Servicio(3, 'Tinte', 'Cabello', 200, 120),
-    Servicio(4, 'Manicure', 'Uñas', 50, 40),
-    Servicio(5, 'Pedicure', 'Uñas', 70, 50),
-    Servicio(6, 'Limpieza facial', 'Rostro', 120, 60),
-    Servicio(7, 'Maquillaje', 'Maquillaje', 150, 60),
-    Servicio(8, 'Masaje relajante', 'Cuerpo', 180, 60),
-    Servicio(9, 'Depilación', 'Cuerpo', 90, 30),
+  final List<Servicio> servicios = [
+    Servicio(
+      1,
+      'Corte de cabello',
+      'Cabello',
+      60,
+      45,
+      descripcion: 'Corte clásico y de estilo',
+      colorFondo: Color(0xFFFDE8EC),
+    ),
+    Servicio(
+      2,
+      'Peinado',
+      'Cabello',
+      80,
+      40,
+      descripcion: 'Estilizado y acabado profesional',
+      colorFondo: Color(0xFFE5F4E8),
+    ),
+    Servicio(
+      3,
+      'Tinte',
+      'Cabello',
+      200,
+      120,
+      descripcion: 'Aplicación de tinte de un solo tono',
+      colorFondo: Color(0xFFECE7F8),
+    ),
+    Servicio(
+      4,
+      'Manicure',
+      'Uñas',
+      50,
+      40,
+      descripcion: 'Cuidado básico de uñas',
+      colorFondo: Color(0xFFE3F2FD),
+    ),
+    Servicio(
+      5,
+      'Pedicure',
+      'Uñas',
+      70,
+      50,
+      descripcion: 'Cuidado y arreglo de pies',
+      colorFondo: Color(0xFFFFF5CC),
+    ),
+    Servicio(
+      6,
+      'Limpieza facial',
+      'Rostro',
+      120,
+      60,
+      descripcion: 'Limpieza y cuidado facial',
+      colorFondo: Color(0xFFE3F2FD),
+    ),
+    Servicio(
+      7,
+      'Maquillaje',
+      'Maquillaje',
+      150,
+      60,
+      descripcion: 'Maquillaje para ocasión especial',
+      colorFondo: Color(0xFFFDE8EC),
+    ),
+    Servicio(
+      8,
+      'Masaje relajante',
+      'Cuerpo',
+      180,
+      60,
+      descripcion: 'Masaje corporal relajante',
+      colorFondo: Color(0xFFE5F4E8),
+    ),
+    Servicio(
+      9,
+      'Depilación',
+      'Cuerpo',
+      90,
+      30,
+      descripcion: 'Servicio de depilación',
+      colorFondo: Color(0xFFFFF5CC),
+    ),
   ];
 
-  final List<Cliente> clientes = const [
+  final List<Cliente> clientes = [
     Cliente(1, 'María Quispe', '70011111'),
     Cliente(2, 'Lucía Mamani', '70022222'),
     Cliente(3, 'Carla Flores', '70033333'),
@@ -36,18 +113,9 @@ class Repositorio extends ChangeNotifier {
     Cliente(12, 'Jimena Torrez', '70030303'),
   ];
 
-  final List<Producto> productos = const [
-    Producto(1, 'Shampoo reparador', 70),
-    Producto(2, 'Crema hidratante', 90),
-    Producto(3, 'Esmalte de uñas', 25),
-    Producto(4, 'Sérum facial', 130),
-    Producto(5, 'Mascarilla capilar', 60),
-  ];
-
   // Popularidad simulada (para que los reportes tengan datos interesantes)
   static const _pesosServicios = [26, 12, 6, 18, 8, 10, 7, 6, 7];
   static const _pesosClientes = [14, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2];
-  static const _pesosProductos = [30, 25, 15, 10, 20];
   static const _pesosHoras = [6, 8, 10, 14, 14, 8, 12, 14, 8]; // 9:00 a 17:00
 
   /// Bloques de 2 horas para el reporte de horarios de mayor demanda.
@@ -63,14 +131,63 @@ class Repositorio extends ChangeNotifier {
   // ====================== BÚSQUEDAS ======================
   Servicio servicioDe(int id) => servicios.firstWhere((s) => s.id == id);
   Cliente clienteDe(int id) => clientes.firstWhere((c) => c.id == id);
-  Producto productoDe(int id) => productos.firstWhere((p) => p.id == id);
   DateTime _dia(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  void agregarCliente({
+    required String nombre,
+    required String telefono,
+    required String categoria,
+    required String estado,
+    required String ultimoServicio,
+    required String genero,
+  }) {
+    final id = clientes.fold<int>(0, (maxId, c) => max(maxId, c.id)) + 1;
+    clientes.add(
+      Cliente(
+        id,
+        nombre,
+        telefono,
+        categoria: categoria,
+        estado: estado,
+        ultimoServicio: ultimoServicio,
+        genero: genero,
+      ),
+    );
+    notifyListeners();
+  }
+
+  bool eliminarCliente(Cliente cliente) {
+    if (citas.any((c) => c.clienteId == cliente.id)) return false;
+    clientes.remove(cliente);
+    notifyListeners();
+    return true;
+  }
+
+  void agregarServicio({
+    required String nombre,
+    required String descripcion,
+    required String categoria,
+    required double precio,
+    required int duracionMin,
+    required Color colorFondo,
+  }) {
+    final id = servicios.fold<int>(0, (maxId, s) => max(maxId, s.id)) + 1;
+    servicios.add(
+      Servicio(
+        id,
+        nombre,
+        categoria,
+        precio,
+        duracionMin,
+        descripcion: descripcion,
+        colorFondo: colorFondo,
+      ),
+    );
+    notifyListeners();
+  }
 
   double montoCita(Cita c) {
     double total = servicioDe(c.servicioId).precio;
-    for (final pid in c.productoIds) {
-      total += productoDe(pid).precio;
-    }
     return total;
   }
 
@@ -93,8 +210,8 @@ class Repositorio extends ChangeNotifier {
   void _generarHistorial({int semilla = 7}) {
     final r = Random(semilla);
     final hoy = _dia(DateTime.now());
-    // 60 días atrás (para comparar con el periodo anterior) y 5 días adelante
-    for (int d = -60; d <= 5; d++) {
+    // 5 días atrás (para comparar con el periodo anterior) y 5 días adelante
+    for (int d = -5; d <= 5; d++) {
       final dia = hoy.add(Duration(days: d));
       if (dia.weekday == DateTime.sunday) continue;
       final intentos = 6 + r.nextInt(5);
@@ -123,14 +240,6 @@ class Repositorio extends ChangeNotifier {
           estado = EstadoCita.pendiente;
         }
 
-        final prods = <int>[];
-        if (r.nextDouble() < 0.45) {
-          prods.add(productos[_pick(r, _pesosProductos)].id);
-          if (r.nextDouble() < 0.15) {
-            prods.add(productos[_pick(r, _pesosProductos)].id);
-          }
-        }
-
         citas.add(
           Cita(
             id: _nextId++,
@@ -138,7 +247,6 @@ class Repositorio extends ChangeNotifier {
             servicioId: serv.id,
             fecha: fecha,
             estado: estado,
-            productoIds: prods,
           ),
         );
       }
@@ -180,9 +288,12 @@ class Repositorio extends ChangeNotifier {
     int clienteId,
     int servicioId,
     DateTime fecha,
-    List<int> prods,
-  ) {
-    final choque = buscarConflicto(fecha, servicioId);
+    List<int> prods, {
+    EstadoCita estado = EstadoCita.pendiente,
+  }) {
+    final choque = estado == EstadoCita.cancelada
+        ? null
+        : buscarConflicto(fecha, servicioId);
     if (choque != null) {
       return 'Horario ocupado: ${clienteDe(choque.clienteId).nombre} tiene '
           '${servicioDe(choque.servicioId).nombre} a las ${horaTexto(choque.fecha)}.';
@@ -193,6 +304,7 @@ class Repositorio extends ChangeNotifier {
         clienteId: clienteId,
         servicioId: servicioId,
         fecha: fecha,
+        estado: estado,
         productoIds: List.of(prods),
       ),
     );
@@ -283,18 +395,6 @@ class Repositorio extends ChangeNotifier {
 
       ingresos += s.precio;
       porCategoria[s.categoria] = (porCategoria[s.categoria] ?? 0) + 1;
-
-      for (final pid in c.productoIds) {
-        final p = productoDe(pid);
-        final itemP = porProducto.putIfAbsent(
-          p.id,
-          () => ItemRanking(p.nombre),
-        );
-        itemP.cantidad++;
-        itemP.monto += p.precio;
-        itemC.monto += p.precio;
-        ingresos += p.precio;
-      }
 
       final idx = (_dia(c.fecha).difference(desde).inDays ~/ tamBloque)
           .clamp(0, nBloques - 1)

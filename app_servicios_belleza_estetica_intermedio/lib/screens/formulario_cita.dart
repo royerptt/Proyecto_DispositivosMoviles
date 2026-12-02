@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
-import '../models/cliente.dart';
+
+import '../data/repositorio.dart';
 import '../models/cita.dart';
 
 class FormularioCita extends StatefulWidget {
-  final List<Cliente> clientes;
-  final List<Cita> citas;
+  final DateTime? diaInicial;
 
-  const FormularioCita({
-    super.key,
-    required this.clientes,
-    required this.citas,
-  });
+  const FormularioCita({super.key, this.diaInicial});
 
   @override
   State<FormularioCita> createState() => _FormularioCitaState();
@@ -20,9 +16,9 @@ class _FormularioCitaState extends State<FormularioCita> {
   static const Color colorVino = Color(0xFF7B2D3B);
   static const Color colorFondoApp = Color(0xFFFAF6F2);
 
-  String? clienteSeleccionado;
-  String servicioSeleccionado = 'Corte de cabello';
-  String estadoSeleccionado = 'Pendiente';
+  int? clienteSeleccionado;
+  int? servicioSeleccionado;
+  EstadoCita estadoSeleccionado = EstadoCita.pendiente;
 
   DateTime? fechaSeleccionada;
   TimeOfDay? horaSeleccionada;
@@ -31,8 +27,12 @@ class _FormularioCitaState extends State<FormularioCita> {
   void initState() {
     super.initState();
 
-    if (widget.clientes.isNotEmpty) {
-      clienteSeleccionado = widget.clientes.first.nombre;
+    fechaSeleccionada = widget.diaInicial;
+    if (repo.clientes.isNotEmpty) {
+      clienteSeleccionado = repo.clientes.first.id;
+    }
+    if (repo.servicios.isNotEmpty) {
+      servicioSeleccionado = repo.servicios.first.id;
     }
   }
 
@@ -51,74 +51,65 @@ class _FormularioCitaState extends State<FormularioCita> {
           children: [
             Text('Seleccione el cliente'),
             SizedBox(height: 10),
-            DropdownButtonFormField<String>(
+            DropdownButtonFormField<int>(
               initialValue: clienteSeleccionado,
               decoration: InputDecoration(
                 filled: true,
                 fillColor: Colors.white,
                 border: OutlineInputBorder(),
               ),
-              items: widget.clientes.map((cliente) {
+              items: repo.clientes.map((cliente) {
                 return DropdownMenuItem(
-                  value: cliente.nombre,
+                  value: cliente.id,
                   child: Text(cliente.nombre),
                 );
               }).toList(),
-              onChanged: (valor) {
-                setState(() {
-                  clienteSeleccionado = valor;
-                });
-              },
+              onChanged: (valor) =>
+                  setState(() => clienteSeleccionado = valor),
             ),
             SizedBox(height: 20),
             Text('Seleccione el servicio'),
             SizedBox(height: 10),
-            DropdownButtonFormField<String>(
+            DropdownButtonFormField<int>(
               initialValue: servicioSeleccionado,
               decoration: InputDecoration(
                 filled: true,
                 fillColor: Colors.white,
                 border: OutlineInputBorder(),
               ),
-              items: [
-                'Corte de cabello',
-                'Manicure',
-                'Pedicure',
-                'Maquillaje',
-                'Tinte de cabello',
-                'Tratamiento facial',
-              ].map((servicio) {
+              items: repo.servicios.map((servicio) {
                 return DropdownMenuItem(
-                  value: servicio,
-                  child: Text(servicio),
+                  value: servicio.id,
+                  child: Text(servicio.nombre),
                 );
               }).toList(),
-              onChanged: (valor) {
-                setState(() {
-                  servicioSeleccionado = valor ?? 'Corte de cabello';
-                });
-              },
+              onChanged: (valor) =>
+                  setState(() => servicioSeleccionado = valor),
             ),
             SizedBox(height: 20),
             Text('Estado de la cita'),
             SizedBox(height: 10),
-            DropdownButtonFormField<String>(
+            DropdownButtonFormField<EstadoCita>(
               initialValue: estadoSeleccionado,
               decoration: InputDecoration(
                 filled: true,
                 fillColor: Colors.white,
                 border: OutlineInputBorder(),
               ),
-              items: ['Pendiente', 'Atendido', 'Cancelado'].map((estado) {
+              items: EstadoCita.values.map((estado) {
                 return DropdownMenuItem(
                   value: estado,
-                  child: Text(estado),
+                  child: Text(switch (estado) {
+                    EstadoCita.pendiente => 'Pendiente',
+                    EstadoCita.atendida => 'Atendida',
+                    EstadoCita.cancelada => 'Cancelada',
+                  }),
                 );
               }).toList(),
               onChanged: (valor) {
-                setState(() {
-                  estadoSeleccionado = valor ?? 'Pendiente';
-                });
+                if (valor != null) {
+                  setState(() => estadoSeleccionado = valor);
+                }
               },
             ),
             SizedBox(height: 20),
@@ -190,8 +181,8 @@ class _FormularioCitaState extends State<FormularioCita> {
   void seleccionarFecha() async {
     DateTime? fecha = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime.now(),
+      initialDate: fechaSeleccionada ?? widget.diaInicial ?? DateTime.now(),
+      firstDate: DateTime(2024),
       lastDate: DateTime(2030),
     );
 
@@ -217,6 +208,7 @@ class _FormularioCitaState extends State<FormularioCita> {
 
   void guardarCita() {
     if (clienteSeleccionado == null ||
+        servicioSeleccionado == null ||
         fechaSeleccionada == null ||
         horaSeleccionada == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -228,24 +220,26 @@ class _FormularioCitaState extends State<FormularioCita> {
       return;
     }
 
-    Cita nuevaCita = Cita(
-      cliente: clienteSeleccionado!,
-      servicio: servicioSeleccionado,
-      fecha: '${fechaSeleccionada!.day}/'
-          '${fechaSeleccionada!.month}/'
-          '${fechaSeleccionada!.year}',
-      hora: horaSeleccionada!.format(context),
+    final fecha = DateTime(
+      fechaSeleccionada!.year,
+      fechaSeleccionada!.month,
+      fechaSeleccionada!.day,
+      horaSeleccionada!.hour,
+      horaSeleccionada!.minute,
+    );
+    final error = repo.agregarCita(
+      clienteSeleccionado!,
+      servicioSeleccionado!,
+      fecha,
+      const [],
       estado: estadoSeleccionado,
     );
-
-    setState(() {
-      widget.citas.add(nuevaCita);
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Cita registrada correctamente'),
-      ),
-    );
+    if (error != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    Navigator.pop(context);
   }
 }

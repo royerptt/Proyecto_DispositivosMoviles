@@ -1,15 +1,17 @@
 class Cliente {
-  String nombre;
-  String telefono;
+  final int id;
+  final String nombre;
+  final String telefono;
   String categoria;
   String estado;
   String ultimoServicio;
   String genero;
 
-  Cliente({
-    required this.nombre,
-    required this.telefono,
-    required this.categoria,
+  Cliente(
+    this.id,
+    this.nombre,
+    this.telefono, {
+    this.categoria = 'Regular',
     this.estado = 'Activo',
     this.ultimoServicio = 'Sin servicio',
     this.genero = 'Mujer',

@@ -1,14 +1,10 @@
 import 'package:flutter/material.dart';
-import '../models/servicio.dart';
+
+import '../data/repositorio.dart';
 import 'formulario_servicios.dart';
 
 class ListaServicios extends StatefulWidget {
-  final List<Servicio> servicios;
-
-  const ListaServicios({
-    super.key,
-    required this.servicios,
-  });
+  const ListaServicios({super.key});
 
   @override
   State<ListaServicios> createState() => _ListaServiciosState();
@@ -83,7 +79,7 @@ class _ListaServiciosState extends State<ListaServicios> {
             ),
           ),
           Expanded(
-            child: widget.servicios.isEmpty
+            child: repo.servicios.isEmpty
                 ? Center(
                     child: Text(
                       'No hay servicios registrados',
@@ -91,9 +87,9 @@ class _ListaServiciosState extends State<ListaServicios> {
                     ),
                   )
                 : ListView.builder(
-                    itemCount: widget.servicios.length,
+                    itemCount: repo.servicios.length,
                     itemBuilder: (context, index) {
-                      final servicio = widget.servicios[index];
+                      final servicio = repo.servicios[index];
 
                       return Container(
                         color: servicio.colorFondo,
@@ -166,9 +162,7 @@ class _ListaServiciosState extends State<ListaServicios> {
                   await Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => FormularioServicios(
-                        servicios: widget.servicios,
-                      ),
+                      builder: (context) => const FormularioServicios(),
                     ),
                   );
 

@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 
-import '../models/cliente.dart';
-import '../models/cita.dart';
-import '../models/servicio.dart';
-import '../models/models.dart' show EstadoCita, bs;
 import '../data/repositorio.dart';
+import '../models/cita.dart';
+import '../models/formato.dart' show bs;
 import '../theme/paleta.dart';
 import 'agenda.dart';
 import 'lista_clientes.dart';
+import 'lista_citas.dart';
 import 'lista_servicios.dart';
 import 'reportes.dart';
 
@@ -23,113 +22,6 @@ class _InicioState extends State<Inicio> {
   final AudioPlayer _reproductor = AudioPlayer();
   bool sonidoActivo = true;
   bool _audioIniciado = false;
-
-  List<Cliente> clientes = [
-    Cliente(
-      nombre: 'Maria Perez',
-      telefono: '7654321',
-      categoria: 'Frecuente',
-      estado: 'Activo',
-      ultimoServicio: 'Corte',
-      genero: 'Mujer',
-    ),
-    Cliente(
-      nombre: 'Ahmed Yasno',
-      telefono: '7111111',
-      categoria: 'Regular',
-      estado: 'Activo',
-      ultimoServicio: 'Lavado',
-      genero: 'Hombre',
-    ),
-    Cliente(
-      nombre: 'Marge Simpson',
-      telefono: '7222222',
-      categoria: 'Frecuente',
-      estado: 'En cita',
-      ultimoServicio: 'Peinado',
-      genero: 'Mujer',
-    ),
-    Cliente(
-      nombre: 'Steve Rogers',
-      telefono: '73335555',
-      categoria: 'Regular',
-      estado: 'Activo',
-      ultimoServicio: 'Tinte básico',
-      genero: 'Hombre',
-    ),
-    Cliente(
-      nombre: 'Ana Sanchez',
-      telefono: '7123456',
-      categoria: 'Nuevo',
-      estado: 'Inactivo',
-      ultimoServicio: 'Manicure express',
-      genero: 'Mujer',
-    ),
-  ];
-
-  List<Cita> citas = [
-    Cita(
-      cliente: 'Maria Perez',
-      servicio: 'Corte',
-      fecha: '30/11/2026',
-      hora: '10:00',
-      estado: 'Pendiente',
-    ),
-    Cita(
-      cliente: 'Ahmed Yasno',
-      servicio: 'Lavado',
-      fecha: '30/11/2026',
-      hora: '11:30',
-      estado: 'Atendido',
-    ),
-    Cita(
-      cliente: 'Marge Simpson',
-      servicio: 'Peinado',
-      fecha: '1/12/2026',
-      hora: '15:00',
-      estado: 'Pendiente',
-    ),
-    Cita(
-      cliente: 'Steve Rogers',
-      servicio: 'Tinte básico',
-      fecha: '2/12/2026',
-      hora: '16:30',
-      estado: 'Cancelado',
-    ),
-  ];
-
-  List<Servicio> servicios = [
-    Servicio(
-      nombre: 'Corte',
-      descripcion: 'Corte de cabello clásico y de estilo',
-      precio: 80,
-      colorFondo: Color(0xFFFDE8EC),
-    ),
-    Servicio(
-      nombre: 'Lavado',
-      descripcion: 'Limpieza y cuidado del cabello',
-      precio: 70,
-      colorFondo: Color(0xFFFFF5CC),
-    ),
-    Servicio(
-      nombre: 'Peinado',
-      descripcion: 'Estilizado y acabado profesional',
-      precio: 90,
-      colorFondo: Color(0xFFE5F4E8),
-    ),
-    Servicio(
-      nombre: 'Tinte básico',
-      descripcion: 'Aplicación de tinte de un solo tono',
-      precio: 110,
-      colorFondo: Color(0xFFECE7F8),
-    ),
-    Servicio(
-      nombre: 'Manicure express',
-      descripcion: 'Cuidado básico de uñas, limado y esmalte',
-      precio: 50,
-      colorFondo: Color(0xFFE3F2FD),
-    ),
-  ];
 
   @override
   void initState() {
@@ -323,7 +215,7 @@ class _InicioState extends State<Inicio> {
                   ),
                   SizedBox(height: 6),
                   Text(
-                    'Módulo Intermedio - ABC',
+                    'Módulo Avanzado - ABC',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,
@@ -428,7 +320,7 @@ class _InicioState extends State<Inicio> {
                           size: 30,
                           color: Color.fromARGB(255, 0, 105, 105),
                         ),
-                        valor: '${clientes.length}',
+                        valor: '${repo.clientes.length}',
                         etiqueta: 'Clientes registrados',
                       ),
                     ),
@@ -440,7 +332,7 @@ class _InicioState extends State<Inicio> {
                           size: 30,
                           color: Color.fromARGB(255, 25, 42, 86),
                         ),
-                        valor: '${servicios.length}',
+                        valor: '${repo.servicios.length}',
                         etiqueta: 'Servicios básicos',
                       ),
                     ),
@@ -628,10 +520,7 @@ class _InicioState extends State<Inicio> {
                           await Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => ListaClientes(
-                                clientes: clientes,
-                                citas: citas,
-                              ),
+                              builder: (context) => const ListaClientes(),
                             ),
                           );
                           setState(() {});
@@ -645,14 +534,18 @@ class _InicioState extends State<Inicio> {
                           await Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) =>
-                                  ListaServicios(servicios: servicios),
+                              builder: (context) => const ListaServicios(),
                             ),
                           );
                           setState(() {});
                         },
                       ),
                       SizedBox(height: 12),
+                      _botonMenu(
+                        icono: Icons.event_note,
+                        texto: 'Lista de citas',
+                        onPressed: () => _abrirPantalla(const ListaCitas()),
+                      ),
                     ],
                   ),
                 ),

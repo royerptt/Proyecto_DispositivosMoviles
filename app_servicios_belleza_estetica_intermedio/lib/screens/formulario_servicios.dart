@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
-import '../models/servicio.dart';
+
+import '../data/repositorio.dart';
 
 class FormularioServicios extends StatefulWidget {
-  final List<Servicio> servicios;
-
-  const FormularioServicios({
-    super.key,
-    required this.servicios,
-  });
+  const FormularioServicios({super.key});
 
   @override
   State<FormularioServicios> createState() => _FormularioServiciosState();
@@ -20,6 +16,10 @@ class _FormularioServiciosState extends State<FormularioServicios> {
   final TextEditingController nombreController = TextEditingController();
   final TextEditingController descripcionController = TextEditingController();
   final TextEditingController precioController = TextEditingController();
+  final TextEditingController duracionController = TextEditingController(
+    text: '30',
+  );
+  String categoriaSeleccionada = 'Cabello';
 
   final List<Color> coloresPastel = [
     Color(0xFFFDE8EC), // Rosa claro
@@ -36,6 +36,7 @@ class _FormularioServiciosState extends State<FormularioServicios> {
     nombreController.dispose();
     descripcionController.dispose();
     precioController.dispose();
+    duracionController.dispose();
     super.dispose();
   }
 
@@ -69,11 +70,47 @@ class _FormularioServiciosState extends State<FormularioServicios> {
               ),
             ),
             SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              initialValue: categoriaSeleccionada,
+              decoration: InputDecoration(
+                labelText: 'Categoría',
+                border: OutlineInputBorder(),
+              ),
+              items:
+                  const [
+                    'Cabello',
+                    'Uñas',
+                    'Rostro',
+                    'Maquillaje',
+                    'Cuerpo',
+                    'Otros',
+                  ].map((categoria) {
+                    return DropdownMenuItem(
+                      value: categoria,
+                      child: Text(categoria),
+                    );
+                  }).toList(),
+              onChanged: (categoria) {
+                if (categoria != null) {
+                  setState(() => categoriaSeleccionada = categoria);
+                }
+              },
+            ),
+            SizedBox(height: 16),
             TextField(
               controller: precioController,
               keyboardType: TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 labelText: 'Precio (Bs.)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            SizedBox(height: 20),
+            TextField(
+              controller: duracionController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: 'Duración (minutos)',
                 border: OutlineInputBorder(),
               ),
             ),
@@ -136,34 +173,35 @@ class _FormularioServiciosState extends State<FormularioServicios> {
     final nombre = nombreController.text.trim();
     final descripcion = descripcionController.text.trim();
     final precio = double.tryParse(precioController.text.trim());
+    final duracion = int.tryParse(duracionController.text.trim());
 
     if (nombre.isEmpty ||
         descripcion.isEmpty ||
         precio == null ||
-        precio <= 0) {
+        precio <= 0 ||
+        duracion == null ||
+        duracion <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Complete nombre, descripción y un precio válido'),
+          content: Text(
+            'Complete nombre y descripción, e indique precio y duración válidos',
+          ),
         ),
       );
       return;
     }
 
-    final nuevoServicio = Servicio(
+    repo.agregarServicio(
       nombre: nombre,
       descripcion: descripcion,
+      categoria: categoriaSeleccionada,
       precio: precio,
+      duracionMin: duracion,
       colorFondo: colorSeleccionado,
     );
 
-    setState(() {
-      widget.servicios.add(nuevoServicio);
-    });
-
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Servicio registrado correctamente'),
-      ),
+      SnackBar(content: Text('Servicio registrado correctamente')),
     );
 
     nombreController.clear();

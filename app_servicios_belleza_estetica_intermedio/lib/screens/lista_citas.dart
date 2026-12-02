@@ -1,17 +1,12 @@
 import 'package:flutter/material.dart';
+
+import '../data/repositorio.dart';
 import '../models/cita.dart';
-import '../models/cliente.dart';
+import '../models/formato.dart';
 import 'formulario_cita.dart';
 
 class ListaCitas extends StatefulWidget {
-  final List<Cita> citas;
-  final List<Cliente> clientes;
-
-  const ListaCitas({
-    super.key,
-    required this.citas,
-    required this.clientes,
-  });
+  const ListaCitas({super.key});
 
   @override
   State<ListaCitas> createState() => _ListaCitasState();
@@ -21,33 +16,40 @@ class _ListaCitasState extends State<ListaCitas> {
   static const Color colorVino = Color(0xFF7B2D3B);
   static const Color colorFondoApp = Color(0xFFFAF6F2);
 
-  final List<String> estados = ['Pendiente', 'Atendido', 'Cancelado'];
+  final List<String> estados = ['Pendiente', 'Atendida', 'Cancelada'];
   String filtroEstado = 'Todos';
 
-  Color _colorEstado(String estado) {
-    switch (estado) {
-      case 'Atendido':
-        return Colors.green;
-      case 'Cancelado':
-        return Colors.red;
-      case 'Pendiente':
-      default:
-        return Colors.amber.shade800;
-    }
-  }
+  String _textoEstado(EstadoCita estado) => switch (estado) {
+    EstadoCita.pendiente => 'Pendiente',
+    EstadoCita.atendida => 'Atendida',
+    EstadoCita.cancelada => 'Cancelada',
+  };
+
+  Color _colorEstado(EstadoCita estado) => switch (estado) {
+    EstadoCita.pendiente => Colors.amber.shade800,
+    EstadoCita.atendida => Colors.green,
+    EstadoCita.cancelada => Colors.red,
+  };
 
   void _cambiarEstadoCita(Cita cita) {
-    final indiceActual = estados.indexOf(cita.estado);
-    final siguienteIndice = (indiceActual + 1) % estados.length;
-    setState(() {
-      cita.estado = estados[siguienteIndice];
-    });
+    final nuevoEstado = switch (cita.estado) {
+      EstadoCita.pendiente => EstadoCita.atendida,
+      EstadoCita.atendida => EstadoCita.cancelada,
+      EstadoCita.cancelada => EstadoCita.pendiente,
+    };
+    final ok = repo.cambiarEstado(cita, nuevoEstado);
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ese horario ya está ocupado.')),
+      );
+      return;
+    }
+    setState(() {});
   }
 
   void _borrarCita(Cita cita) {
-    setState(() {
-      widget.citas.remove(cita);
-    });
+    repo.eliminarCita(cita);
+    setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Cita eliminada'),
@@ -58,8 +60,10 @@ class _ListaCitasState extends State<ListaCitas> {
   @override
   Widget build(BuildContext context) {
     final citasFiltradas = filtroEstado == 'Todos'
-        ? widget.citas
-        : widget.citas.where((c) => c.estado == filtroEstado).toList();
+        ? repo.citas
+        : repo.citas
+              .where((c) => _textoEstado(c.estado) == filtroEstado)
+              .toList();
 
     return Scaffold(
       backgroundColor: colorFondoApp,
@@ -132,7 +136,7 @@ class _ListaCitasState extends State<ListaCitas> {
             child: citasFiltradas.isEmpty
                 ? Center(
                     child: Text(
-                      widget.citas.isEmpty
+                      repo.citas.isEmpty
                           ? 'No hay citas registradas'
                           : 'No hay citas en estado "$filtroEstado"',
                       style: TextStyle(fontSize: 16, color: Colors.black54),
@@ -164,7 +168,7 @@ class _ListaCitasState extends State<ListaCitas> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      cita.cliente,
+                                      repo.clienteDe(cita.clienteId).nombre,
                                       style: TextStyle(
                                         fontSize: 17,
                                         fontWeight: FontWeight.bold,
@@ -172,8 +176,8 @@ class _ListaCitasState extends State<ListaCitas> {
                                     ),
                                     SizedBox(height: 2),
                                     Text(
-                                      'Servicio: ${cita.servicio}\n'
-                                      'Fecha: ${cita.fecha} • ${cita.hora}',
+                                      'Servicio: ${repo.servicioDe(cita.servicioId).nombre}\n'
+                                      'Fecha: ${fechaTexto(cita.fecha)} • ${horaTexto(cita.fecha)}',
                                       style: TextStyle(
                                         fontSize: 14,
                                         color: Colors.black87,
@@ -181,7 +185,7 @@ class _ListaCitasState extends State<ListaCitas> {
                                     ),
                                     SizedBox(height: 4),
                                     Text(
-                                      cita.estado,
+                                      _textoEstado(cita.estado),
                                       style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.bold,
@@ -228,7 +232,7 @@ class _ListaCitasState extends State<ListaCitas> {
                   ),
                 ),
                 onPressed: () async {
-                  if (widget.clientes.isEmpty) {
+                  if (repo.clientes.isEmpty) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text('Primero registre un cliente'),
@@ -240,10 +244,7 @@ class _ListaCitasState extends State<ListaCitas> {
                   await Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => FormularioCita(
-                        clientes: widget.clientes,
-                        citas: widget.citas,
-                      ),
+                      builder: (context) => const FormularioCita(),
                     ),
                   );
 

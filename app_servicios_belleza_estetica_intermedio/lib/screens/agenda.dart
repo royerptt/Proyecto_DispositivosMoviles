@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../data/repositorio.dart';
-import '../models/models.dart';
+import '../models/cita.dart';
+import '../models/formato.dart';
 import '../theme/paleta.dart';
+import 'formulario_cita.dart';
 
 /// Agenda del día. Al marcar una cita como atendida, el repositorio notifica
 /// y la pantalla de Reportes se recalcula automáticamente.
@@ -47,14 +49,9 @@ class _AgendaPantallaState extends State<AgendaPantalla> {
   }
 
   void _nuevaCita() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: _FormularioCita(dia: _dia),
-      ),
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => FormularioCita(diaInicial: _dia)),
     );
   }
 
@@ -81,7 +78,7 @@ class _AgendaPantallaState extends State<AgendaPantalla> {
               'Agenda del día',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
-            actions: [
+            /* actions: [
               IconButton(
                 tooltip: 'Simular día de trabajo',
                 icon: const Icon(Icons.play_circle_fill),
@@ -92,7 +89,7 @@ class _AgendaPantallaState extends State<AgendaPantalla> {
                   );
                 },
               ),
-            ],
+            ],*/
           ),
           floatingActionButton: FloatingActionButton.extended(
             backgroundColor: Paleta.vino,
@@ -170,9 +167,6 @@ class _AgendaPantallaState extends State<AgendaPantalla> {
     final serv = repo.servicioDe(c.servicioId);
     final atendida = c.estado == EstadoCita.atendida;
     final cancelada = c.estado == EstadoCita.cancelada;
-    final prods = c.productoIds
-        .map((id) => repo.productoDe(id).nombre)
-        .join(', ');
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -195,11 +189,7 @@ class _AgendaPantallaState extends State<AgendaPantalla> {
             decoration: cancelada ? TextDecoration.lineThrough : null,
           ),
         ),
-        subtitle: Text(
-          '${serv.nombre} · ${serv.duracionMin} min'
-          '${prods.isEmpty ? '' : '\nProductos: $prods'}',
-        ),
-        isThreeLine: prods.isNotEmpty,
+        subtitle: Text('${serv.nombre} · ${serv.duracionMin} min'),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -239,158 +229,6 @@ class _AgendaPantallaState extends State<AgendaPantalla> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Formulario (bottom sheet) para agendar una cita, con validación de horario.
-class _FormularioCita extends StatefulWidget {
-  final DateTime dia;
-  const _FormularioCita({required this.dia});
-  @override
-  State<_FormularioCita> createState() => _FormularioCitaState();
-}
-
-class _FormularioCitaState extends State<_FormularioCita> {
-  late int _clienteId = repo.clientes.first.id;
-  late int _servicioId = repo.servicios.first.id;
-  late DateTime _fecha = DateTime(
-    widget.dia.year,
-    widget.dia.month,
-    widget.dia.day,
-    10,
-    0,
-  );
-  final List<int> _productos = [];
-  String? _error;
-
-  Future<void> _elegirHora() async {
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(_fecha),
-    );
-    if (t != null) {
-      setState(
-        () => _fecha = DateTime(
-          _fecha.year,
-          _fecha.month,
-          _fecha.day,
-          t.hour,
-          t.minute,
-        ),
-      );
-    }
-  }
-
-  void _guardar() {
-    final error = repo.agregarCita(_clienteId, _servicioId, _fecha, _productos);
-    if (error != null) {
-      setState(() => _error = error);
-    } else {
-      Navigator.pop(context);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Nueva cita',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Paleta.vino,
-            ),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<int>(
-            initialValue: _clienteId,
-            decoration: const InputDecoration(
-              labelText: 'Cliente',
-              border: OutlineInputBorder(),
-            ),
-            items: [
-              for (final c in repo.clientes)
-                DropdownMenuItem(value: c.id, child: Text(c.nombre)),
-            ],
-            onChanged: (v) => setState(() => _clienteId = v!),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<int>(
-            initialValue: _servicioId,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Servicio',
-              border: OutlineInputBorder(),
-            ),
-            items: [
-              for (final s in repo.servicios)
-                DropdownMenuItem(
-                  value: s.id,
-                  child: Text(
-                    '${s.nombre} (${bs(s.precio)} · ${s.duracionMin} min)',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-            ],
-            onChanged: (v) => setState(() => _servicioId = v!),
-          ),
-          const SizedBox(height: 8),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.calendar_today),
-            title: Text('Fecha: ${fechaTexto(_fecha)}'),
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.access_time),
-            title: Text('Hora: ${horaTexto(_fecha)}'),
-            trailing: TextButton(
-              onPressed: _elegirHora,
-              child: const Text('Cambiar'),
-            ),
-          ),
-          const Text('Productos vendidos (opcional)'),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final p in repo.productos)
-                FilterChip(
-                  label: Text('${p.nombre} (${bs(p.precio)})'),
-                  selected: _productos.contains(p.id),
-                  onSelected: (sel) => setState(() {
-                    sel ? _productos.add(p.id) : _productos.remove(p.id);
-                  }),
-                ),
-            ],
-          ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text(
-                _error!,
-                style: const TextStyle(
-                  color: Paleta.rojo,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: Paleta.vino),
-              onPressed: _guardar,
-              icon: const Icon(Icons.save),
-              label: const Text('Guardar cita'),
-            ),
-          ),
-        ],
       ),
     );
   }

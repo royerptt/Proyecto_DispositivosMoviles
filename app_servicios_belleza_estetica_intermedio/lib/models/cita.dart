@@ -1,15 +1,19 @@
+enum EstadoCita { pendiente, atendida, cancelada }
+
 class Cita {
-  String cliente;
-  String servicio;
-  String fecha;
-  String hora;
-  String estado;
+  final int id;
+  int clienteId;
+  int servicioId;
+  DateTime fecha;
+  EstadoCita estado;
+  List<int> productoIds;
 
   Cita({
-    required this.cliente,
-    required this.servicio,
+    required this.id,
+    required this.clienteId,
+    required this.servicioId,
     required this.fecha,
-    required this.hora,
-    this.estado = 'Pendiente',
-  });
+    this.estado = EstadoCita.pendiente,
+    List<int>? productoIds,
+  }) : productoIds = productoIds ?? [];
 }

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../data/repositorio.dart';
-import '../models/models.dart';
+import '../models/formato.dart';
+import '../models/reporte.dart';
 import '../theme/paleta.dart';
 import '../widgets/graficos.dart';
 
@@ -224,7 +225,6 @@ class _ReportesPantallaState extends State<ReportesPantalla> {
               _horarios(r),
               _clientes(r),
               _servicios(r),
-              _productos(r),
               _insights(r),
             ],
           ),
@@ -255,13 +255,13 @@ class _ReportesPantallaState extends State<ReportesPantalla> {
       ),
       child: const Row(
         children: [
-          Icon(Icons.sync, size: 18, color: Paleta.vino),
           SizedBox(width: 8),
           Expanded(
-            child: Text(
-              'Reportes para mejorar los servicios, reforzados con agendas. '
-              'Se actualizan al marcar una cita como atendida.',
-              style: TextStyle(fontSize: 12),
+            child: Center(
+              child: Text(
+                'Reportes para mejorar los servicios',
+                style: TextStyle(fontSize: 12),
+              ),
             ),
           ),
         ],
@@ -473,33 +473,11 @@ class _ReportesPantallaState extends State<ReportesPantalla> {
     );
   }
 
-  // ---------- Productos más solicitados ----------
-  Widget _productos(Reporte r) {
-    final lista = r.topProductos.take(5).toList();
-    return _seccionCard(
-      icono: Icons.inventory_2,
-      titulo: 'Productos más solicitados',
-      subtitulo: 'Vendidos junto con citas atendidas',
-      hijo: lista.isEmpty
-          ? _mensajeVacio('Aún no hay productos vendidos.')
-          : Column(
-              children: [
-                for (int i = 0; i < lista.length; i++)
-                  _rankingFila(
-                    i + 1,
-                    lista[i].nombre,
-                    '${lista[i].cantidad} uds. · ${bs(lista[i].monto)}',
-                  ),
-              ],
-            ),
-    );
-  }
-
   // ---------- Insights y acciones sugeridas ----------
   Widget _insights(Reporte r) {
     return _seccionCard(
       icono: Icons.lightbulb,
-      titulo: 'Insights y acciones sugeridas',
+      titulo: 'Ideas y acciones sugeridas',
       hijo: Column(
         children: [
           for (final t in r.insights)

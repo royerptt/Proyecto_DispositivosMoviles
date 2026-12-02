@@ -1,19 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../data/repositorio.dart';
 import '../models/cliente.dart';
-import '../models/cita.dart';
 import 'detalle_cliente.dart';
 import 'formulario_cliente.dart';
 
 class ListaClientes extends StatefulWidget {
-  final List<Cliente> clientes;
-  final List<Cita> citas;
-
-  const ListaClientes({
-    super.key,
-    required this.clientes,
-    this.citas = const [],
-  });
+  const ListaClientes({super.key});
 
   @override
   State<ListaClientes> createState() => _ListaClientesState();
@@ -58,14 +51,7 @@ class _ListaClientesState extends State<ListaClientes> {
   }
 
   bool _tieneCitasPendientesORegistradas(Cliente cliente) {
-    return widget.citas.any(
-      (cita) =>
-          cita.cliente.trim().toLowerCase() ==
-              cliente.nombre.trim().toLowerCase() &&
-          (cita.estado.toLowerCase() == 'pendiente' ||
-              cita.estado.toLowerCase() == 'registrada' ||
-              cita.estado.toLowerCase() == 'registrado'),
-    );
+    return repo.citas.any((cita) => cita.clienteId == cliente.id);
   }
 
   void _intentarEliminarCliente(Cliente cliente) {
@@ -75,7 +61,7 @@ class _ListaClientesState extends State<ListaClientes> {
         builder: (context) => AlertDialog(
           title: Text('No se puede eliminar'),
           content: Text(
-            'El cliente "${cliente.nombre}" tiene citas registradas o pendientes.',
+            'El cliente "${cliente.nombre}" tiene citas asociadas.',
           ),
           actions: [
             TextButton(
@@ -103,10 +89,16 @@ class _ListaClientesState extends State<ListaClientes> {
           ),
           TextButton(
             onPressed: () {
-              setState(() {
-                widget.clientes.remove(cliente);
-              });
+              final eliminado = repo.eliminarCliente(cliente);
               Navigator.pop(context);
+              if (!eliminado) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('No se pudo eliminar el cliente.'),
+                  ),
+                );
+              }
+              setState(() {});
             },
             child: Text('Eliminar', style: TextStyle(color: Colors.red)),
           ),
@@ -117,7 +109,7 @@ class _ListaClientesState extends State<ListaClientes> {
 
   @override
   Widget build(BuildContext context) {
-    final clientesFiltrados = widget.clientes.where((c) {
+    final clientesFiltrados = repo.clientes.where((c) {
       final q = textoBusqueda.toLowerCase();
       return c.nombre.toLowerCase().contains(q) ||
           c.telefono.toLowerCase().contains(q);
@@ -203,7 +195,7 @@ class _ListaClientesState extends State<ListaClientes> {
               child: clientesFiltrados.isEmpty
                   ? Center(
                       child: Text(
-                        widget.clientes.isEmpty
+                        repo.clientes.isEmpty
                             ? 'No hay clientes registrados'
                             : 'No se encontraron coincidencias',
                         style: TextStyle(
@@ -404,8 +396,7 @@ class _ListaClientesState extends State<ListaClientes> {
                   await Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) =>
-                          FormularioCliente(clientes: widget.clientes),
+                      builder: (context) => const FormularioCliente(),
                     ),
                   );
 
