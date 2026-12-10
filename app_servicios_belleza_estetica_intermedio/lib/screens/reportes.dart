@@ -335,9 +335,7 @@ class _ReportesPantallaState extends State<ReportesPantalla> {
       hijo: SizedBox(
         height: 190,
         width: double.infinity,
-        child: CustomPaint(
-          painter: GraficoLineas(r.serie, r.etiquetasSerie, Paleta.vino),
-        ),
+        child: GraficoLineas(r.serie, r.etiquetasSerie, Paleta.vino),
       ),
     );
   }
@@ -359,13 +357,11 @@ class _ReportesPantallaState extends State<ReportesPantalla> {
                 SizedBox(
                   width: 130,
                   height: 130,
-                  child: CustomPaint(
-                    painter: GraficoDona(
-                      valores,
-                      Paleta.categorias,
-                      '$total',
-                      'citas',
-                    ),
+                  child: GraficoDona(
+                    valores,
+                    Paleta.categorias,
+                    '$total',
+                    'citas',
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -374,7 +370,10 @@ class _ReportesPantallaState extends State<ReportesPantalla> {
                     children: [
                       for (int i = 0; i < nombres.length; i++)
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 3,
+                            horizontal: 8,
+                          ),
                           child: Row(
                             children: [
                               Container(

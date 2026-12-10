@@ -55,6 +55,7 @@ La aplicación inicia con clientes y servicios de ejemplo, además de citas de d
 ## Tecnologías y dependencias
 
 - **Flutter / Dart** para la interfaz y la lógica de la aplicación.
+- **`fl_chart`** para los gráficos de evolución y distribución por categoría.
 - **`audioplayers`** para reproducir el audio de fondo.
 - **`flutter_lints`** como conjunto de reglas de análisis estático.
 

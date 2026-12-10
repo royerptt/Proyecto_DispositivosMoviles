@@ -1,188 +1,208 @@
 import 'dart:math' as math;
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
-/// Dibuja un texto centrado verticalmente en [pos].
-void _texto(
-  Canvas canvas,
-  String t,
-  Offset pos, {
-  double size = 10,
-  Color color = Colors.black54,
-  bool negrita = false,
-  TextAlign align = TextAlign.center,
-}) {
-  final tp = TextPainter(
-    text: TextSpan(
-      text: t,
-      style: TextStyle(
-        fontSize: size,
-        color: color,
-        fontWeight: negrita ? FontWeight.bold : FontWeight.normal,
-      ),
-    ),
-    textDirection: TextDirection.ltr,
-  )..layout();
-  double dx = pos.dx;
-  if (align == TextAlign.center) dx -= tp.width / 2;
-  if (align == TextAlign.right) dx -= tp.width;
-  tp.paint(canvas, Offset(dx, pos.dy - tp.height / 2));
-}
-
-/// Gráfico de línea con área (citas por semana / por día).
-class GraficoLineas extends CustomPainter {
+class GraficoLineas extends StatelessWidget {
   final List<int> valores;
   final List<String> etiquetas;
   final Color color;
-  GraficoLineas(this.valores, this.etiquetas, this.color);
+
+  const GraficoLineas(this.valores, this.etiquetas, this.color, {super.key});
 
   @override
-  void paint(Canvas canvas, Size size) {
-    const izq = 30.0, der = 14.0, arriba = 22.0, abajo = 24.0;
-    final w = size.width - izq - der;
-    final h = size.height - arriba - abajo;
-
-    final maxV = valores.isEmpty ? 0 : valores.reduce((a, b) => math.max(a, b));
-    final tope = math.max(4, (maxV / 4).ceil() * 4);
-
-    // Cuadrícula y eje Y
-    final grid = Paint()
-      ..color = const Color(0xFFE8D5CC)
-      ..strokeWidth = 1;
-    for (int i = 0; i <= 4; i++) {
-      final y = arriba + h - h * i / 4;
-      canvas.drawLine(Offset(izq, y), Offset(izq + w, y), grid);
-      _texto(
-        canvas,
-        '${(tope * i / 4).round()}',
-        Offset(izq - 6, y),
-        align: TextAlign.right,
-      );
-    }
-    if (valores.isEmpty) return;
-
-    final n = valores.length;
-    final dx = n == 1 ? 0.0 : w / (n - 1);
-    final pts = [
-      for (int i = 0; i < n; i++)
-        Offset(
-          izq + (n == 1 ? w / 2 : dx * i),
-          arriba + h - h * valores[i] / tope,
-        ),
+  Widget build(BuildContext context) {
+    final maxValor = valores.isEmpty
+        ? 0
+        : valores.reduce((maximo, valor) => maximo > valor ? maximo : valor);
+    final tope = math.max(4, ((maxValor / 4).ceil()) * 4);
+    final intervaloY = tope / 4;
+    final maxX = math.max(1, valores.length - 1).toDouble();
+    final spots = [
+      for (int i = 0; i < valores.length; i++)
+        FlSpot(i.toDouble(), valores[i].toDouble()),
     ];
 
-    // Área bajo la línea
-    final area = Path()..moveTo(pts.first.dx, arriba + h);
-    for (final p in pts) {
-      area.lineTo(p.dx, p.dy);
-    }
-    area.lineTo(pts.last.dx, arriba + h);
-    area.close();
-    canvas.drawPath(area, Paint()..color = color.withAlpha(50));
-
-    // Línea
-    final linea = Path()..moveTo(pts.first.dx, pts.first.dy);
-    for (final p in pts.skip(1)) {
-      linea.lineTo(p.dx, p.dy);
-    }
-    canvas.drawPath(
-      linea,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..strokeJoin = StrokeJoin.round,
+    final linea = LineChartBarData(
+      spots: spots,
+      color: color,
+      barWidth: 2.5,
+      isStrokeCapRound: true,
+      isStrokeJoinRound: true,
+      belowBarData: BarAreaData(show: true, color: color.withAlpha(50)),
+      dotData: FlDotData(
+        getDotPainter: (_, __, ___, ____) => FlDotCirclePainter(
+          color: Colors.white,
+          radius: 5,
+          strokeColor: color,
+          strokeWidth: 2,
+        ),
+      ),
     );
 
-    // Puntos, valores y etiquetas del eje X
-    for (int i = 0; i < n; i++) {
-      canvas.drawCircle(pts[i], 5, Paint()..color = Colors.white);
-      canvas.drawCircle(
-        pts[i],
-        5,
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
-      _texto(
-        canvas,
-        '${valores[i]}',
-        Offset(pts[i].dx, pts[i].dy - 13),
-        size: 11,
-        color: color,
-        negrita: true,
-      );
-      _texto(
-        canvas,
-        etiquetas[i],
-        Offset(pts[i].dx, arriba + h + 13),
-        size: 10.5,
-      );
-    }
+    return LineChart(
+      LineChartData(
+        minX: 0,
+        maxX: maxX,
+        minY: 0,
+        maxY: tope.toDouble(),
+        gridData: FlGridData(
+          drawVerticalLine: false,
+          horizontalInterval: intervaloY,
+          getDrawingHorizontalLine: (_) =>
+              const FlLine(color: Color(0xFFE8D5CC), strokeWidth: 1),
+        ),
+        titlesData: FlTitlesData(
+          topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false, reservedSize: 0),
+          ),
+          rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false, reservedSize: 0),
+          ),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              interval: intervaloY,
+              reservedSize: 30,
+              getTitlesWidget: (value, meta) => SideTitleWidget(
+                meta: meta,
+                space: 6,
+                child: Text(
+                  value.round().toString(),
+                  style: const TextStyle(fontSize: 10, color: Colors.black54),
+                ),
+              ),
+            ),
+          ),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              interval: 1,
+              reservedSize: 24,
+              getTitlesWidget: (value, meta) {
+                final index = value.round();
+                if ((value - index).abs() > 0.001 ||
+                    index < 0 ||
+                    index >= etiquetas.length) {
+                  return const SizedBox.shrink();
+                }
+                return SideTitleWidget(
+                  meta: meta,
+                  space: 4,
+                  child: Text(
+                    etiquetas[index],
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: Colors.black54,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+        borderData: FlBorderData(show: false),
+        lineTouchData: LineTouchData(
+          enabled: false,
+          handleBuiltInTouches: false,
+          getTouchedSpotIndicator: (_, indexes) => [
+            for (final _ in indexes)
+              const TouchedSpotIndicatorData(
+                FlLine(color: Colors.transparent, strokeWidth: 0),
+                FlDotData(show: false),
+              ),
+          ],
+          touchTooltipData: LineTouchTooltipData(
+            getTooltipColor: (_) => Colors.transparent,
+            tooltipPadding: EdgeInsets.zero,
+            tooltipMargin: 8,
+            tooltipBorder: BorderSide.none,
+            fitInsideHorizontally: true,
+            fitInsideVertically: true,
+            getTooltipItems: (touchedSpots) => [
+              for (final spot in touchedSpots)
+                LineTooltipItem(
+                  spot.y.toInt().toString(),
+                  TextStyle(
+                    fontSize: 11,
+                    color: color,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        lineBarsData: [linea],
+        showingTooltipIndicators: [
+          for (final spot in spots)
+            ShowingTooltipIndicators([LineBarSpot(linea, 0, spot)]),
+        ],
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant GraficoLineas old) => true;
 }
 
-/// Gráfico de dona (servicios por categoría).
-class GraficoDona extends CustomPainter {
+class GraficoDona extends StatelessWidget {
   final List<double> valores;
   final List<Color> colores;
   final String centro;
   final String sub;
-  GraficoDona(this.valores, this.colores, this.centro, this.sub);
+
+  const GraficoDona(
+    this.valores,
+    this.colores,
+    this.centro,
+    this.sub, {
+    super.key,
+  });
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final lado = math.min(size.width, size.height);
-    final grosor = lado * 0.22;
-    final c = size.center(Offset.zero);
-    final rect = Rect.fromCircle(center: c, radius: lado / 2 - grosor / 2);
-    final total = valores.fold<double>(0, (a, b) => a + b);
+  Widget build(BuildContext context) {
+    final sections = [
+      for (int i = 0; i < valores.length; i++)
+        if (valores[i] > 0)
+          PieChartSectionData(
+            value: valores[i],
+            color: colores[i % colores.length],
+            radius: 50,
+            showTitle: false,
+          ),
+    ];
 
-    final pincel = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = grosor;
-
-    if (total == 0) {
-      canvas.drawArc(
-        rect,
-        0,
-        2 * math.pi,
-        false,
-        pincel..color = const Color(0xFFE8D5CC),
-      );
-    } else {
-      var inicio = -math.pi / 2;
-      for (int i = 0; i < valores.length; i++) {
-        final barrido = valores[i] / total * 2 * math.pi;
-        final dibujar = barrido > 0.04
-            ? barrido - 0.03
-            : barrido; // pequeño espacio entre trozos
-        canvas.drawArc(
-          rect,
-          inicio,
-          dibujar,
-          false,
-          pincel..color = colores[i % colores.length],
-        );
-        inicio += barrido;
-      }
-    }
-
-    _texto(
-      canvas,
-      centro,
-      c.translate(0, -7),
-      size: 24,
-      color: const Color(0xFF8E1B3E),
-      negrita: true,
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        SizedBox(
+          width: 100,
+          height: 100,
+          child: PieChart(
+            PieChartData(
+              sections: sections,
+              centerSpaceRadius: 28,
+              sectionsSpace: 2,
+              startDegreeOffset: -90,
+              pieTouchData: PieTouchData(enabled: false),
+            ),
+          ),
+        ),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              centro,
+              style: const TextStyle(
+                fontSize: 24,
+                color: Color(0xFF8E1B3E),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              sub,
+              style: const TextStyle(fontSize: 11, color: Colors.black54),
+            ),
+          ],
+        ),
+      ],
     );
-    _texto(canvas, sub, c.translate(0, 14), size: 11);
   }
-
-  @override
-  bool shouldRepaint(covariant GraficoDona old) => true;
 }
