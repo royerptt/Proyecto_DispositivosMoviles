@@ -31,7 +31,7 @@ class GraficoLineas extends StatelessWidget {
       isStrokeJoinRound: true,
       belowBarData: BarAreaData(show: true, color: color.withAlpha(50)),
       dotData: FlDotData(
-        getDotPainter: (_, __, ___, ____) => FlDotCirclePainter(
+        getDotPainter: (_, _, _, _) => FlDotCirclePainter(
           color: Colors.white,
           radius: 5,
           strokeColor: color,
