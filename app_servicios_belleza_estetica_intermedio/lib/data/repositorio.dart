@@ -13,7 +13,8 @@ import '../models/servicio.dart';
 final repo = Repositorio();
 
 class Repositorio extends ChangeNotifier {
-  // ====================== DATOS BASE ======================
+  // DATOS BASE de prueba al iniciar la app
+  //Servicios
   final List<Servicio> servicios = [
     Servicio(
       1,
@@ -97,7 +98,7 @@ class Repositorio extends ChangeNotifier {
       colorFondo: Color(0xFFFFF5CC),
     ),
   ];
-
+  //Clientes
   final List<Cliente> clientes = [
     Cliente(1, 'María Quispe', '70011111'),
     Cliente(2, 'Lucía Mamani', '70022222'),
@@ -112,20 +113,91 @@ class Repositorio extends ChangeNotifier {
     Cliente(11, 'Rosa Apaza', '70020202'),
     Cliente(12, 'Jimena Torrez', '70030303'),
   ];
-
-  // Popularidad simulada (para que los reportes tengan datos interesantes)
-  static const _pesosServicios = [26, 12, 6, 18, 8, 10, 7, 6, 7];
-  static const _pesosClientes = [14, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2];
-  static const _pesosHoras = [6, 8, 10, 14, 14, 8, 12, 14, 8]; // 9:00 a 17:00
+  static DateTime _fechaCitaDemostracion(int diasAtras, int hora) {
+    final hoy = DateTime.now();
+    return DateTime(hoy.year, hoy.month, hoy.day - diasAtras, hora);
+  }
 
   /// Bloques de 2 horas para el reporte de horarios de mayor demanda.
   static const _inicioBloques = [9, 11, 13, 15, 17];
 
-  final List<Cita> citas = [];
+  // Citas de prueba usando los clientes y servicios definidos arriba.
+  final List<Cita> citas = [
+    Cita(
+      id: 1,
+      clienteId: 1,
+      servicioId: 1,
+      fecha: _fechaCitaDemostracion(6, 9),
+      estado: EstadoCita.atendida,
+    ),
+    Cita(
+      id: 2,
+      clienteId: 2,
+      servicioId: 4,
+      fecha: _fechaCitaDemostracion(6, 11),
+      estado: EstadoCita.atendida,
+    ),
+    Cita(
+      id: 3,
+      clienteId: 3,
+      servicioId: 6,
+      fecha: _fechaCitaDemostracion(5, 10),
+      estado: EstadoCita.atendida,
+    ),
+    Cita(
+      id: 4,
+      clienteId: 4,
+      servicioId: 2,
+      fecha: _fechaCitaDemostracion(4, 9),
+      estado: EstadoCita.cancelada,
+    ),
+    Cita(
+      id: 5,
+      clienteId: 5,
+      servicioId: 3,
+      fecha: _fechaCitaDemostracion(3, 9),
+      estado: EstadoCita.atendida,
+    ),
+    Cita(
+      id: 6,
+      clienteId: 6,
+      servicioId: 8,
+      fecha: _fechaCitaDemostracion(3, 12),
+      estado: EstadoCita.atendida,
+    ),
+    Cita(
+      id: 7,
+      clienteId: 7,
+      servicioId: 5,
+      fecha: _fechaCitaDemostracion(2, 14),
+      estado: EstadoCita.atendida,
+    ),
+    Cita(
+      id: 8,
+      clienteId: 8,
+      servicioId: 7,
+      fecha: _fechaCitaDemostracion(1, 10),
+      estado: EstadoCita.atendida,
+    ),
+    Cita(
+      id: 9,
+      clienteId: 9,
+      servicioId: 4,
+      fecha: _fechaCitaDemostracion(0, 9),
+      estado: EstadoCita.pendiente,
+    ),
+    Cita(
+      id: 10,
+      clienteId: 10,
+      servicioId: 1,
+      fecha: _fechaCitaDemostracion(0, 11),
+      estado: EstadoCita.atendida,
+    ),
+  ];
   int _nextId = 1;
 
   Repositorio() {
-    _generarHistorial();
+    _nextId = citas.length + 1;
   }
 
   // ====================== BÚSQUEDAS ======================
@@ -195,75 +267,6 @@ class Repositorio extends ChangeNotifier {
     final lista = citas.where((c) => _dia(c.fecha) == _dia(dia)).toList();
     lista.sort((a, b) => a.fecha.compareTo(b.fecha));
     return lista;
-  }
-
-  // ====================== DATOS SIMULADOS ======================
-  int _pick(Random r, List<int> pesos) {
-    var x = r.nextInt(pesos.reduce((a, b) => a + b));
-    for (int i = 0; i < pesos.length; i++) {
-      if (x < pesos[i]) return i;
-      x -= pesos[i];
-    }
-    return pesos.length - 1;
-  }
-
-  void _generarHistorial({int semilla = 7}) {
-    final r = Random(semilla);
-    final hoy = _dia(DateTime.now());
-    // 5 días atrás (para comparar con el periodo anterior) y 5 días adelante
-    for (int d = -5; d <= 5; d++) {
-      final dia = hoy.add(Duration(days: d));
-      if (dia.weekday == DateTime.sunday) continue;
-      final intentos = 6 + r.nextInt(5);
-      for (int i = 0; i < intentos; i++) {
-        final serv = servicios[_pick(r, _pesosServicios)];
-        final hora = 9 + _pick(r, _pesosHoras);
-        final fecha = DateTime(
-          dia.year,
-          dia.month,
-          dia.day,
-          hora,
-          r.nextBool() ? 0 : 30,
-        );
-        if (buscarConflicto(fecha, serv.id) != null) continue; // evita choques
-
-        EstadoCita estado;
-        if (d < 0) {
-          estado = r.nextDouble() < 0.85
-              ? EstadoCita.atendida
-              : EstadoCita.cancelada;
-        } else if (d == 0) {
-          estado = r.nextDouble() < 0.4
-              ? EstadoCita.atendida
-              : EstadoCita.pendiente;
-        } else {
-          estado = EstadoCita.pendiente;
-        }
-
-        citas.add(
-          Cita(
-            id: _nextId++,
-            clienteId: clientes[_pick(r, _pesosClientes)].id,
-            servicioId: serv.id,
-            fecha: fecha,
-            estado: estado,
-          ),
-        );
-      }
-    }
-  }
-
-  /// Simulación: procesa las citas pendientes de hoy (85 % atendidas, 15 % canceladas).
-  void simularDia() {
-    final r = Random();
-    for (final c in citasDelDia(DateTime.now())) {
-      if (c.estado == EstadoCita.pendiente) {
-        c.estado = r.nextDouble() < 0.85
-            ? EstadoCita.atendida
-            : EstadoCita.cancelada;
-      }
-    }
-    notifyListeners(); // los reportes se recalculan solos
   }
 
   // ====================== OPERACIONES SOBRE CITAS ======================

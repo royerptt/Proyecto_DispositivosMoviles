@@ -6,7 +6,7 @@ class ItemRanking {
   ItemRanking(this.nombre);
 }
 
-/// Resultado completo de los reportes para un periodo.
+/// Reportes para un periodo.
 class Reporte {
   final int dias;
   final int citasAtendidas;

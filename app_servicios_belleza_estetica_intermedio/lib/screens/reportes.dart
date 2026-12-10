@@ -7,7 +7,6 @@ import '../theme/paleta.dart';
 import '../widgets/graficos.dart';
 
 /// Reportes conectados a la agenda: se recalculan cada vez que el repositorio
-/// avisa (notifyListeners), por ejemplo al marcar una cita como atendida.
 class ReportesPantalla extends StatefulWidget {
   const ReportesPantalla({super.key});
   @override

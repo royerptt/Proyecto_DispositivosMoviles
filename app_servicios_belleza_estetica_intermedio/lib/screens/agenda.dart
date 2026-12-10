@@ -68,7 +68,6 @@ class _AgendaPantallaState extends State<AgendaPantalla> {
         for (final c in atendidas) {
           ingresos += repo.montoCita(c);
         }
-
         return Scaffold(
           backgroundColor: Paleta.fondo,
           appBar: AppBar(
@@ -78,18 +77,6 @@ class _AgendaPantallaState extends State<AgendaPantalla> {
               'Agenda del día',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
-            /* actions: [
-              IconButton(
-                tooltip: 'Simular día de trabajo',
-                icon: const Icon(Icons.play_circle_fill),
-                onPressed: () {
-                  repo.simularDia();
-                  _mensaje(
-                    'Simulación: se procesaron las citas pendientes de hoy.',
-                  );
-                },
-              ),
-            ],*/
           ),
           floatingActionButton: FloatingActionButton.extended(
             backgroundColor: Paleta.vino,
