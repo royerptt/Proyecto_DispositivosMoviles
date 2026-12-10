@@ -338,22 +338,31 @@ class Repositorio extends ChangeNotifier {
     final hasta = hoy.add(const Duration(days: 1));
     final desdeAnt = desde.subtract(Duration(days: dias));
 
-    bool enRango(Cita c, DateTime a, DateTime b) =>
-        !c.fecha.isBefore(a) && c.fecha.isBefore(b);
+    final delPeriodo = <Cita>[];
+    final atendidas = <Cita>[];
+    final anteriores = <Cita>[];
+    int canceladas = 0;
 
-    final delPeriodo = citas.where((c) => enRango(c, desde, hasta)).toList();
-    // SOLO las citas atendidas alimentan los reportes
-    final atendidas = delPeriodo
-        .where((c) => c.estado == EstadoCita.atendida)
-        .toList();
-    final canceladas = delPeriodo
-        .where((c) => c.estado == EstadoCita.cancelada)
-        .length;
-    final anteriores = citas
-        .where(
-          (c) => c.estado == EstadoCita.atendida && enRango(c, desdeAnt, desde),
-        )
-        .toList();
+    for (final cita in citas) {
+      final estaEnPeriodo =
+          !cita.fecha.isBefore(desde) && cita.fecha.isBefore(hasta);
+      final estaEnPeriodoAnterior =
+          !cita.fecha.isBefore(desdeAnt) && cita.fecha.isBefore(desde);
+
+      if (estaEnPeriodo) {
+        delPeriodo.add(cita);
+        if (cita.estado == EstadoCita.atendida) {
+          atendidas.add(cita);
+        }
+        if (cita.estado == EstadoCita.cancelada) {
+          canceladas++;
+        }
+      }
+
+      if (estaEnPeriodoAnterior && cita.estado == EstadoCita.atendida) {
+        anteriores.add(cita);
+      }
+    }
 
     double ingresosAnt = 0;
     for (final c in anteriores) {
@@ -365,44 +374,56 @@ class Repositorio extends ChangeNotifier {
     final nBloques = dias == 7 ? 7 : (dias / 7).ceil();
     final serie = List<int>.filled(nBloques, 0);
     const letras = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-    final etiquetas = [
-      for (int i = 0; i < nBloques; i++)
-        dias == 7
-            ? letras[desde.add(Duration(days: i)).weekday - 1]
-            : 'Sem ${i + 1}',
-    ];
+    final etiquetas = <String>[];
+    for (int i = 0; i < nBloques; i++) {
+      if (dias == 7) {
+        final fecha = desde.add(Duration(days: i));
+        etiquetas.add(letras[fecha.weekday - 1]);
+      } else {
+        etiquetas.add('Sem ${i + 1}');
+      }
+    }
 
     final porServicio = <int, ItemRanking>{};
     final porCliente = <int, ItemRanking>{};
     final porProducto = <int, ItemRanking>{};
     final porCategoria = <String, int>{};
-    final horarios = [
-      for (final h in _inicioBloques)
-        ItemRanking(
-          '${h.toString().padLeft(2, '0')}:00 - ${(h + 2).toString().padLeft(2, '0')}:00',
-        ),
-    ];
+    final horarios = <ItemRanking>[];
+    for (final hora in _inicioBloques) {
+      final inicio = hora.toString().padLeft(2, '0');
+      final fin = (hora + 2).toString().padLeft(2, '0');
+      horarios.add(ItemRanking('$inicio:00 - $fin:00'));
+    }
     double ingresos = 0;
 
     for (final c in atendidas) {
       final s = servicioDe(c.servicioId);
       final cl = clienteDe(c.clienteId);
 
-      final itemS = porServicio.putIfAbsent(s.id, () => ItemRanking(s.nombre));
+      var itemS = porServicio[s.id];
+      if (itemS == null) {
+        itemS = ItemRanking(s.nombre);
+        porServicio[s.id] = itemS;
+      }
       itemS.cantidad++;
       itemS.monto += s.precio;
 
-      final itemC = porCliente.putIfAbsent(cl.id, () => ItemRanking(cl.nombre));
+      var itemC = porCliente[cl.id];
+      if (itemC == null) {
+        itemC = ItemRanking(cl.nombre);
+        porCliente[cl.id] = itemC;
+      }
       itemC.cantidad++;
       itemC.monto += s.precio;
 
       ingresos += s.precio;
-      porCategoria[s.categoria] = (porCategoria[s.categoria] ?? 0) + 1;
+        final cantidadCategoria = porCategoria[s.categoria] ?? 0;
+        porCategoria[s.categoria] = cantidadCategoria + 1;
 
-      final idx = (_dia(c.fecha).difference(desde).inDays ~/ tamBloque)
+        final indiceSerie = (_dia(c.fecha).difference(desde).inDays ~/ tamBloque)
           .clamp(0, nBloques - 1)
           .toInt();
-      serie[idx]++;
+        serie[indiceSerie]++;
 
       final bloque = ((c.fecha.hour - 9) ~/ 2)
           .clamp(0, _inicioBloques.length - 1)
@@ -415,20 +436,33 @@ class Repositorio extends ChangeNotifier {
       return porCant != 0 ? porCant : b.monto.compareTo(a.monto);
     }
 
-    final topServicios = porServicio.values.toList()..sort(ordenar);
-    final topClientes = porCliente.values.toList()..sort(ordenar);
-    final topProductos = porProducto.values.toList()..sort(ordenar);
-    final horariosOrd = List.of(horarios)..sort(ordenar);
+    final topServicios = porServicio.values.toList();
+    final topClientes = porCliente.values.toList();
+    final topProductos = porProducto.values.toList();
+    final horariosOrd = List<ItemRanking>.of(horarios);
+    topServicios.sort(ordenar);
+    topClientes.sort(ordenar);
+    topProductos.sort(ordenar);
+    horariosOrd.sort(ordenar);
 
     // Cliente frecuente: visitas >= promedio del periodo (y al menos 2)
-    final promedio = atendidas.length / clientes.length;
-    final frecuentes = porCliente.values
-        .where((i) => i.cantidad >= promedio && i.cantidad >= 2)
-        .length;
+    double promedio = 0;
+    if (clientes.isNotEmpty) {
+      promedio = atendidas.length / clientes.length;
+    }
+    int frecuentes = 0;
+    for (final cliente in porCliente.values) {
+      if (cliente.cantidad >= promedio && cliente.cantidad >= 2) {
+        frecuentes++;
+      }
+    }
 
-    final catOrdenada = Map.fromEntries(
-      porCategoria.entries.toList()..sort((a, b) => b.value.compareTo(a.value)),
-    );
+    final categoriasOrdenadas = porCategoria.entries.toList();
+    categoriasOrdenadas.sort((a, b) => b.value.compareTo(a.value));
+    final catOrdenada = <String, int>{};
+    for (final categoria in categoriasOrdenadas) {
+      catOrdenada[categoria.key] = categoria.value;
+    }
 
     return Reporte(
       dias: dias,

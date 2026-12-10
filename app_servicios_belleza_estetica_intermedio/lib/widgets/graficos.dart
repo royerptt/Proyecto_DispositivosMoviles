@@ -26,7 +26,7 @@ class GraficoLineas extends StatelessWidget {
     final linea = LineChartBarData(
       spots: spots,
       color: color,
-      barWidth: 2.5,
+      barWidth: 2.2,
       isStrokeCapRound: true,
       isStrokeJoinRound: true,
       belowBarData: BarAreaData(show: true, color: color.withAlpha(50)),
